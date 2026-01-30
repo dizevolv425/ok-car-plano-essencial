@@ -98,35 +98,24 @@ function normalizeYear(value: unknown): number {
 
 // ============= HARD VALIDATION FILTER =============
 
-function isValidVehicleListing(listing: FirecrawlListing & { platform?: string }): boolean {
+function isValidVehicleListing(
+  listing: FirecrawlListing & { platform?: string }
+): boolean {
   const title = (listing.title || "").toLowerCase();
   const url = listing.directUrl || "";
   const image = listing.imageUrl || "";
 
   const blockedWords = [
-    "peça",
-    "pecas",
-    "acessório",
-    "categoria",
-    "consórcio",
-    "financiamento",
-    "roda",
-    "pneu",
-    "farol",
-    "sucata",
-    "manual",
-    "kit",
-    "capa",
-    "moto",
+    "peça", "pecas", "acessório", "categoria", "consórcio",
+    "financiamento", "roda", "pneu", "farol",
+    "sucata", "manual", "kit", "capa", "moto",
   ];
 
   const blockedDomains = ["example.com", "localhost", "127.0.0.1"];
 
-  const blockedImagePatterns = ["placeholder", "icon", "sprite", "logo", "svg", "data:image", "default", "thumb"];
-
   const platformDomains: Record<string, string[]> = {
     olx: ["olx.com.br"],
-    mercadolivre: ["mercadolivre.com.br", "mlstatic.com"],
+    mercadolivre: ["mercadolivre.com.br"],
     webmotors: ["webmotors.com.br"],
     icarros: ["icarros.com.br"],
     kavak: ["kavak.com"],
@@ -142,6 +131,49 @@ function isValidVehicleListing(listing: FirecrawlListing & { platform?: string }
   } catch {
     return false;
   }
+
+  const host = parsed.hostname.toLowerCase();
+  const path = parsed.pathname.toLowerCase();
+
+  // Bloqueia domínios fake
+  if (blockedDomains.some((d) => host.includes(d))) return false;
+
+  // Garante que domínio bate com a plataforma
+  const allowedHosts = platformDomains[listing.platform || ""];
+  if (!allowedHosts || !allowedHosts.some((d) => host.includes(d))) {
+    return false;
+  }
+
+  // Bloqueia home e buscas genéricas
+  if (path === "/" || path.length < 5) return false;
+
+  // Exige que URL tenha algum tipo de ID no final (número ou slug)
+  if (!/[a-z0-9]{6,}$/i.test(path.split("/").pop() || "")) {
+    return false;
+  }
+
+  // ========= IMAGEM =========
+  // Agora só exige que seja URL válida (CDNs podem não ter extensão)
+  if (!image.startsWith("http")) return false;
+
+  try {
+    const imgHost = new URL(image).hostname.toLowerCase();
+    if (blockedDomains.some((d) => imgHost.includes(d))) return false;
+  } catch {
+    return false;
+  }
+
+  // ========= DADOS =========
+  if (!listing.price || normalizePrice(listing.price) <= 0) return false;
+  if (!listing.year || normalizeYear(listing.year) < 1950) return false;
+
+  for (const word of blockedWords) {
+    if (title.includes(word)) return false;
+  }
+
+  return true;
+}
+
 
   const host = parsed.hostname.toLowerCase();
   const path = parsed.pathname.toLowerCase();
