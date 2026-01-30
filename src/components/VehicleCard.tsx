@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { RiskGauge } from "@/components/RiskGauge";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Gauge, Calendar, ExternalLink } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MapPin, Gauge, Calendar, ExternalLink, Car, ImageOff } from "lucide-react";
 import { useState } from "react";
 
 export interface VehicleData {
@@ -13,14 +14,14 @@ export interface VehicleData {
   model: string;
   year: number;
   price: number;
-  mileage: number;
+  mileage: number | null;
   location: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   score: number;
   alerts: string[];
   highlights: string[];
-  sourceUrl?: string;
-  sourcePlatform?: string;
+  sourceUrl?: string | null;
+  sourcePlatform?: string | null;
 }
 
 interface VehicleCardProps {
@@ -29,6 +30,7 @@ interface VehicleCardProps {
   onViewDetails?: (vehicle: VehicleData) => void;
   isSelected?: boolean;
   className?: string;
+  isLoading?: boolean;
 }
 
 const formatPrice = (price: number) => {
@@ -39,8 +41,38 @@ const formatPrice = (price: number) => {
   }).format(price);
 };
 
-const formatMileage = (km: number) => {
+const formatMileage = (km: number | null) => {
+  if (km === null || km === 0) {
+    return "Km não informada";
+  }
   return new Intl.NumberFormat("pt-BR").format(km) + " km";
+};
+
+// Get brand-based gradient color for placeholder
+const getBrandGradient = (brand: string) => {
+  const brandLower = brand.toLowerCase();
+  const brandColors: Record<string, string> = {
+    honda: "from-red-500/20 to-red-600/30",
+    toyota: "from-red-600/20 to-gray-500/30",
+    volkswagen: "from-blue-500/20 to-blue-600/30",
+    chevrolet: "from-yellow-500/20 to-yellow-600/30",
+    ford: "from-blue-600/20 to-blue-700/30",
+    fiat: "from-red-500/20 to-red-400/30",
+    hyundai: "from-blue-400/20 to-blue-500/30",
+    jeep: "from-green-600/20 to-green-700/30",
+    nissan: "from-red-500/20 to-gray-500/30",
+    renault: "from-yellow-400/20 to-yellow-500/30",
+    bmw: "from-blue-500/20 to-white/20",
+    mercedes: "from-gray-400/20 to-gray-600/30",
+    audi: "from-gray-500/20 to-red-500/20",
+  };
+  
+  for (const [key, gradient] of Object.entries(brandColors)) {
+    if (brandLower.includes(key)) {
+      return gradient;
+    }
+  }
+  return "from-muted/50 to-muted";
 };
 
 export function VehicleCard({
@@ -49,8 +81,10 @@ export function VehicleCard({
   onViewDetails,
   isSelected,
   className,
+  isLoading,
 }: VehicleCardProps) {
   const [imageError, setImageError] = useState(false);
+  const [imageLoading, setImageLoading] = useState(true);
 
   const handleImageClick = () => {
     if (vehicle.sourceUrl) {
@@ -58,7 +92,7 @@ export function VehicleCard({
     }
   };
 
-  const getPlatformColor = (platform?: string) => {
+  const getPlatformColor = (platform?: string | null) => {
     switch (platform?.toLowerCase()) {
       case "olx":
         return "bg-purple-500/10 text-purple-600 border-purple-500/30";
@@ -75,6 +109,34 @@ export function VehicleCard({
     }
   };
 
+  const hasValidImage = vehicle.imageUrl && !imageError;
+  const hasMileage = vehicle.mileage !== null && vehicle.mileage !== 0;
+
+  if (isLoading) {
+    return (
+      <Card className={cn("overflow-hidden", className)}>
+        <div className="relative aspect-video">
+          <Skeleton className="w-full h-full" />
+        </div>
+        <CardHeader className="pb-2">
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-8 w-1/2 mt-1" />
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-32 col-span-2" />
+          </div>
+        </CardContent>
+        <CardFooter className="gap-2 pt-0">
+          <Skeleton className="h-8 flex-1" />
+          <Skeleton className="h-8 flex-1" />
+        </CardFooter>
+      </Card>
+    );
+  }
+
   return (
     <Card
       className={cn(
@@ -85,26 +147,56 @@ export function VehicleCard({
     >
       {/* Image section */}
       <div className="relative aspect-video bg-muted overflow-hidden">
-        {vehicle.imageUrl && !imageError ? (
-          <img
-            src={vehicle.imageUrl}
-            alt={`${vehicle.brand} ${vehicle.model} ${vehicle.year}`}
-            className={cn(
-              "w-full h-full object-cover transition-transform duration-200",
-              vehicle.sourceUrl && "cursor-pointer hover:scale-105"
+        {hasValidImage ? (
+          <>
+            {imageLoading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-muted">
+                <Skeleton className="w-full h-full" />
+              </div>
             )}
-            onClick={handleImageClick}
-            onError={() => setImageError(true)}
-          />
+            <img
+              src={vehicle.imageUrl!}
+              alt={`${vehicle.brand} ${vehicle.model} ${vehicle.year}`}
+              className={cn(
+                "w-full h-full object-cover transition-all duration-200",
+                vehicle.sourceUrl && "cursor-pointer hover:scale-105",
+                imageLoading && "opacity-0"
+              )}
+              onClick={handleImageClick}
+              onLoad={() => setImageLoading(false)}
+              onError={() => {
+                setImageError(true);
+                setImageLoading(false);
+              }}
+            />
+          </>
         ) : (
           <div 
             className={cn(
-              "w-full h-full flex items-center justify-center text-muted-foreground",
-              vehicle.sourceUrl && "cursor-pointer hover:bg-muted/80"
+              "w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br",
+              getBrandGradient(vehicle.brand),
+              vehicle.sourceUrl && "cursor-pointer hover:opacity-80 transition-opacity"
             )}
             onClick={handleImageClick}
           >
-            <span className="text-4xl">🚗</span>
+            <div className="bg-background/60 backdrop-blur-sm rounded-full p-4">
+              {imageError ? (
+                <ImageOff className="w-8 h-8 text-muted-foreground" />
+              ) : (
+                <Car className="w-8 h-8 text-muted-foreground" />
+              )}
+            </div>
+            <div className="text-center px-4">
+              <p className="text-sm font-medium text-foreground/80">
+                {vehicle.brand} {vehicle.model}
+              </p>
+              {vehicle.sourceUrl && (
+                <p className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
+                  <ExternalLink className="w-3 h-3" />
+                  Ver fotos no anúncio original
+                </p>
+              )}
+            </div>
           </div>
         )}
         
@@ -125,8 +217,8 @@ export function VehicleCard({
           <RiskGauge score={vehicle.score} size="sm" showLabel={false} />
         </div>
 
-        {/* Click to view hint */}
-        {vehicle.sourceUrl && (
+        {/* Click to view hint - only show when image is loaded */}
+        {vehicle.sourceUrl && hasValidImage && !imageLoading && (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2 opacity-0 hover:opacity-100 transition-opacity">
             <span className="text-white text-xs flex items-center gap-1 justify-center">
               <ExternalLink className="w-3 h-3" />
@@ -156,13 +248,18 @@ export function VehicleCard({
             <Calendar className="w-4 h-4" />
             <span>{vehicle.year}</span>
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
+          <div className={cn(
+            "flex items-center gap-2",
+            hasMileage ? "text-muted-foreground" : "text-amber-600"
+          )}>
             <Gauge className="w-4 h-4" />
-            <span>{formatMileage(vehicle.mileage)}</span>
+            <span className={cn(!hasMileage && "text-xs")}>
+              {formatMileage(vehicle.mileage)}
+            </span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground col-span-2">
             <MapPin className="w-4 h-4" />
-            <span className="truncate">{vehicle.location}</span>
+            <span className="truncate">{vehicle.location || "Localização não informada"}</span>
           </div>
         </div>
 
@@ -199,12 +296,14 @@ export function VehicleCard({
         </Button>
         {vehicle.sourceUrl && (
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
+            className="gap-1 font-medium"
             asChild
           >
             <a href={vehicle.sourceUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="w-4 h-4" />
+              Ver
             </a>
           </Button>
         )}
