@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface SearchProgressProps {
   isSearching: boolean;
+  isComplete?: boolean;
 }
 
 interface PlatformStatus {
@@ -25,15 +26,15 @@ const initialPlatforms: PlatformStatus[] = [
 
 const progressStages = [
   { min: 0, max: 5, message: "Iniciando busca..." },
-  { min: 5, max: 10, message: "Preparando filtros de pesquisa..." },
-  { min: 10, max: 25, message: "Consultando iCarros...", platform: 'icarros' },
-  { min: 25, max: 40, message: "Consultando Webmotors...", platform: 'webmotors' },
-  { min: 40, max: 55, message: "Consultando OLX...", platform: 'olx' },
-  { min: 55, max: 70, message: "Consultando Mercado Livre...", platform: 'mercadolivre' },
-  { min: 70, max: 80, message: "Consultando Kavak...", platform: 'kavak' },
-  { min: 80, max: 90, message: "Consultando Seminovos...", platform: 'seminovos' },
-  { min: 90, max: 95, message: "Analisando anúncios encontrados..." },
-  { min: 95, max: 100, message: "Organizando resultados..." },
+  { min: 5, max: 10, message: "Preparando filtros..." },
+  { min: 10, max: 22, message: "Consultando iCarros...", platform: 'icarros' },
+  { min: 22, max: 35, message: "Consultando Webmotors...", platform: 'webmotors' },
+  { min: 35, max: 48, message: "Consultando OLX...", platform: 'olx' },
+  { min: 48, max: 60, message: "Consultando Mercado Livre...", platform: 'mercadolivre' },
+  { min: 60, max: 72, message: "Consultando Kavak...", platform: 'kavak' },
+  { min: 72, max: 85, message: "Consultando Seminovos...", platform: 'seminovos' },
+  { min: 85, max: 92, message: "Analisando anúncios..." },
+  { min: 92, max: 100, message: "Finalizando..." },
 ];
 
 const tips = [
@@ -43,7 +44,7 @@ const tips = [
   "Quanto mais detalhes no filtro, mais precisos os resultados.",
 ];
 
-export function SearchProgress({ isSearching }: SearchProgressProps) {
+export function SearchProgress({ isSearching, isComplete }: SearchProgressProps) {
   const [progress, setProgress] = useState(0);
   const [platforms, setPlatforms] = useState<PlatformStatus[]>(initialPlatforms);
   const [currentMessage, setCurrentMessage] = useState("Iniciando busca...");
@@ -68,6 +69,29 @@ export function SearchProgress({ isSearching }: SearchProgressProps) {
     return stage?.message || "Finalizando...";
   }, []);
 
+  // Handle completion animation
+  useEffect(() => {
+    if (isComplete) {
+      // Animate to 100% smoothly
+      const completeInterval = setInterval(() => {
+        setProgress(prev => {
+          if (prev >= 100) {
+            clearInterval(completeInterval);
+            return 100;
+          }
+          return Math.min(prev + 5, 100);
+        });
+      }, 50);
+      
+      setCurrentMessage("Busca concluída!");
+      
+      // Mark all platforms as completed
+      setPlatforms(prev => prev.map(p => ({ ...p, status: 'completed' })));
+      
+      return () => clearInterval(completeInterval);
+    }
+  }, [isComplete]);
+
   useEffect(() => {
     if (!isSearching) {
       setProgress(0);
@@ -76,18 +100,23 @@ export function SearchProgress({ isSearching }: SearchProgressProps) {
       return;
     }
 
+    // Smooth progress up to 85% over ~30 seconds (typical search time)
+    const totalDuration = 30000; // 30s
+    const maxSimulatedProgress = 85;
+    const updateInterval = 500; // Update every 500ms
+    const incrementPerStep = maxSimulatedProgress / (totalDuration / updateInterval);
+
     const interval = setInterval(() => {
       setProgress(prev => {
-        if (prev >= 90) return prev;
-        const increment = Math.random() * 3 + 1;
-        const newProgress = Math.min(prev + increment, 90);
+        if (prev >= maxSimulatedProgress) return prev;
+        const newProgress = Math.min(prev + incrementPerStep, maxSimulatedProgress);
         
         setCurrentMessage(getCurrentMessage(newProgress));
         updatePlatformStatuses(newProgress);
         
         return newProgress;
       });
-    }, 400);
+    }, updateInterval);
 
     return () => clearInterval(interval);
   }, [isSearching, getCurrentMessage, updatePlatformStatuses]);

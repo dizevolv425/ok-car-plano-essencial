@@ -564,7 +564,7 @@ Deno.serve(async (req) => {
     const vehicles = uniqueListings.map(listing => {
       // Extrair marca do título
       const titleLower = listing.title.toLowerCase();
-      let detectedBrand = searchBrand || 'Desconhecida';
+      let detectedBrand = searchBrand || '';
       
       // Tentar detectar a marca correta do título
       for (const b of ALL_BRANDS) {
@@ -576,6 +576,7 @@ Deno.serve(async (req) => {
       
       return {
         id: listing.id,
+        title: listing.title, // ORIGINAL TITLE from listing
         brand: detectedBrand,
         model: model,
         year: listing.year,

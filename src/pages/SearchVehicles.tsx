@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,7 @@ const states = [
 export default function SearchVehicles() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [searchComplete, setSearchComplete] = useState(false);
   const [showFilters, setShowFilters] = useState(true);
   const [results, setResults] = useState<VehicleData[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
@@ -56,6 +57,35 @@ export default function SearchVehicles() {
   const [yearMax, setYearMax] = useState("");
   const [state, setState] = useState("");
   const [priceMax, setPriceMax] = useState("");
+
+  // Restore results from sessionStorage on mount
+  useEffect(() => {
+    const savedResults = sessionStorage.getItem("searchResults");
+    const savedFilters = sessionStorage.getItem("searchFilters");
+    
+    if (savedResults) {
+      try {
+        setResults(JSON.parse(savedResults));
+        setHasSearched(true);
+      } catch (e) {
+        console.error("Error parsing saved results:", e);
+      }
+    }
+    
+    if (savedFilters) {
+      try {
+        const filters = JSON.parse(savedFilters);
+        setBrand(filters.brand || "");
+        setModel(filters.model || "");
+        setYearMin(filters.yearMin || "");
+        setYearMax(filters.yearMax || "");
+        setState(filters.state || "");
+        setPriceMax(filters.priceMax || "");
+      } catch (e) {
+        console.error("Error parsing saved filters:", e);
+      }
+    }
+  }, []);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +120,11 @@ export default function SearchVehicles() {
 
       if (data?.vehicles) {
         setResults(data.vehicles);
+        // Save to sessionStorage for persistence
+        sessionStorage.setItem("searchResults", JSON.stringify(data.vehicles));
+        sessionStorage.setItem("searchFilters", JSON.stringify({
+          brand, model, yearMin, yearMax, state, priceMax
+        }));
         toast({
           title: "Busca concluída",
           description: `Encontramos ${data.vehicles.length} anúncios.`,
@@ -105,7 +140,12 @@ export default function SearchVehicles() {
         variant: "destructive",
       });
     } finally {
-      setIsLoading(false);
+      // Trigger completion animation
+      setSearchComplete(true);
+      setTimeout(() => {
+        setIsLoading(false);
+        setSearchComplete(false);
+      }, 600);
     }
   };
 
@@ -151,6 +191,11 @@ export default function SearchVehicles() {
     setYearMax("");
     setState("");
     setPriceMax("");
+    setResults([]);
+    setHasSearched(false);
+    // Clear sessionStorage
+    sessionStorage.removeItem("searchResults");
+    sessionStorage.removeItem("searchFilters");
   };
 
   return (
@@ -284,7 +329,7 @@ export default function SearchVehicles() {
           {/* Results */}
           <div className="lg:col-span-3">
             {isLoading ? (
-              <SearchProgress isSearching={isLoading} />
+              <SearchProgress isSearching={isLoading} isComplete={searchComplete} />
             ) : hasSearched && results.length === 0 ? (
               <Card className="p-12 text-center">
                 <div className="space-y-4">
