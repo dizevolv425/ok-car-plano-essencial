@@ -47,6 +47,105 @@ const PLATFORMS = [
   { name: 'seminovos', displayName: 'Seminovos' },
 ];
 
+// Mapeamento de modelos exclusivos para suas marcas
+const EXCLUSIVE_MODELS: Record<string, string[]> = {
+  'civic': ['honda'],
+  'corolla': ['toyota'],
+  'gol': ['volkswagen'],
+  'onix': ['chevrolet'],
+  'polo': ['volkswagen'],
+  'hb20': ['hyundai'],
+  'renegade': ['jeep'],
+  'compass': ['jeep'],
+  'kicks': ['nissan'],
+  'tracker': ['chevrolet'],
+  'creta': ['hyundai'],
+  'hilux': ['toyota'],
+  's10': ['chevrolet'],
+  'ranger': ['ford'],
+  'amarok': ['volkswagen'],
+  'sentra': ['nissan'],
+  'city': ['honda'],
+  'fit': ['honda'],
+  'hr-v': ['honda'],
+  'yaris': ['toyota'],
+  'etios': ['toyota'],
+  'cruze': ['chevrolet'],
+  'spin': ['chevrolet'],
+  'toro': ['fiat'],
+  'argo': ['fiat'],
+  'mobi': ['fiat'],
+  'uno': ['fiat'],
+  'palio': ['fiat'],
+  'strada': ['fiat'],
+  'tucson': ['hyundai'],
+  'santa fe': ['hyundai'],
+  'elantra': ['hyundai'],
+  'versa': ['nissan'],
+  'march': ['nissan'],
+  'frontier': ['nissan'],
+  'ecosport': ['ford'],
+  'ka': ['ford'],
+  'fusion': ['ford'],
+  't-cross': ['volkswagen'],
+  'virtus': ['volkswagen'],
+  'jetta': ['volkswagen'],
+  'tiguan': ['volkswagen'],
+  'saveiro': ['volkswagen'],
+  'fox': ['volkswagen'],
+};
+
+// Lista de todas as marcas conhecidas para detecção de incompatibilidade
+const ALL_BRANDS = [
+  'peugeot', 'renault', 'fiat', 'volkswagen', 'chevrolet', 
+  'ford', 'toyota', 'honda', 'hyundai', 'nissan', 'jeep', 
+  'bmw', 'mercedes', 'audi', 'kia', 'mitsubishi', 'citroen',
+  'suzuki', 'subaru', 'volvo', 'land rover', 'ram', 'chery',
+  'jac', 'caoa', 'lifan', 'byd', 'gwm', 'haval'
+];
+
+function isValidUrl(url: string | undefined): boolean {
+  if (!url || url === '#' || url === '') return false;
+  
+  // URLs fictícias conhecidas geradas pelo LLM
+  const fakePatterns = [
+    'example.com',
+    'example.org',
+    'placeholder',
+    'lorem',
+    'test.com',
+    'fake',
+    'sample',
+    'listing1',
+    'listing2',
+    'listing3',
+    'dummy',
+    'mock'
+  ];
+  
+  const urlLower = url.toLowerCase();
+  if (fakePatterns.some(pattern => urlLower.includes(pattern))) {
+    return false;
+  }
+  
+  // Deve começar com http ou https
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    return false;
+  }
+  
+  // Deve conter um domínio válido (pelo menos um ponto)
+  try {
+    const urlObj = new URL(url);
+    if (!urlObj.hostname.includes('.')) return false;
+    // Verificar se é um domínio brasileiro real
+    const validDomains = ['icarros', 'webmotors', 'olx', 'mercadolivre', 'kavak', 'seminovos', 'mobiauto', 'carros'];
+    const hasValidDomain = validDomains.some(d => urlObj.hostname.includes(d));
+    return hasValidDomain;
+  } catch {
+    return false;
+  }
+}
+
 function buildPlatformUrl(platform: string, brand: string, model: string): string {
   const query = encodeURIComponent(`${brand} ${model}`.trim());
   
@@ -108,7 +207,7 @@ async function scrapeFromPlatform(
               },
             },
           },
-          prompt: `Extract all vehicle listings from this page. For each listing, extract: title (vehicle name/description), price (as number or string with currency), mileage/km, year, location/city, image URL, and direct link to the listing. Focus on ${brand} ${model} vehicles.`,
+          prompt: `Extract all vehicle listings from this page. For each listing, extract: title (vehicle name/description), price (as number or string with currency), mileage/km, year, location/city, image URL, and direct link to the listing. Focus on ${brand} ${model} vehicles. IMPORTANT: Only extract REAL listings that exist on the page. Do not invent or fabricate any data.`,
         },
         timeout: 30000,
       }),
@@ -148,28 +247,63 @@ function parseYear(yearStr: string | number): number {
 }
 
 function isValidVehicleListing(
-  listing: { title?: string; price?: string | number; year?: string | number },
+  listing: { 
+    title?: string; 
+    price?: string | number; 
+    year?: string | number;
+    directUrl?: string;
+    imageUrl?: string;
+  },
   brand: string,
   model: string
 ): boolean {
   if (!listing.title) return false;
   
   const title = listing.title.toLowerCase();
-  const brandLower = brand.toLowerCase();
   const modelLower = model.toLowerCase();
   
-  // Check if title contains brand or model
-  const hasRelevantContent = title.includes(brandLower) || title.includes(modelLower);
-  if (!hasRelevantContent) return false;
+  // 1. Verificar URL válida (não fictícia) - CRÍTICO
+  if (!isValidUrl(listing.directUrl)) {
+    console.log(`Rejeitado: URL inválida - ${listing.directUrl}`);
+    return false;
+  }
   
-  // Check for valid price
+  // 2. Verificar se contém o modelo buscado
+  if (!title.includes(modelLower)) {
+    console.log(`Rejeitado: Modelo não encontrado no título - ${listing.title}`);
+    return false;
+  }
+  
+  // 3. Verificar se a marca no título é compatível com o modelo
+  const exclusiveBrands = EXCLUSIVE_MODELS[modelLower];
+  if (exclusiveBrands) {
+    // Verificar se o título contém a marca correta
+    const titleHasCorrectBrand = exclusiveBrands.some(b => title.includes(b));
+    
+    // Verificar se o título contém uma marca INCORRETA
+    const incompatibleBrands = ALL_BRANDS.filter(b => !exclusiveBrands.includes(b));
+    const titleHasWrongBrand = incompatibleBrands.some(b => title.includes(b));
+    
+    if (titleHasWrongBrand && !titleHasCorrectBrand) {
+      console.log(`Rejeitado: Marca incompatível com modelo - ${listing.title}`);
+      return false;
+    }
+  }
+  
+  // 4. Validar preço
   const price = parsePrice(listing.price || '0');
-  if (price < 5000 || price > 2000000) return false;
+  if (price < 5000 || price > 2000000) {
+    console.log(`Rejeitado: Preço inválido (${price}) - ${listing.title}`);
+    return false;
+  }
   
-  // Check for valid year
+  // 5. Validar ano
   const year = parseYear(listing.year || '0');
   const currentYear = new Date().getFullYear();
-  if (year < 1990 || year > currentYear + 1) return false;
+  if (year < 1990 || year > currentYear + 1) {
+    console.log(`Rejeitado: Ano inválido (${year}) - ${listing.title}`);
+    return false;
+  }
   
   return true;
 }
@@ -368,11 +502,48 @@ Deno.serve(async (req) => {
 
     console.log(`Total unique listings: ${uniqueListings.length}`);
 
+    // Transformar para o formato esperado pelo frontend (VehicleData)
+    const vehicles = uniqueListings.map(listing => {
+      // Extrair marca do título
+      const titleLower = listing.title.toLowerCase();
+      let detectedBrand = searchBrand || 'Desconhecida';
+      
+      // Tentar detectar a marca correta do título
+      for (const b of ALL_BRANDS) {
+        if (titleLower.includes(b)) {
+          detectedBrand = b.charAt(0).toUpperCase() + b.slice(1);
+          break;
+        }
+      }
+      
+      return {
+        id: listing.id,
+        brand: detectedBrand,
+        model: model,
+        year: listing.year,
+        price: listing.price,
+        mileage: listing.mileage || null,
+        location: listing.location,
+        imageUrl: listing.imageUrl && 
+                  listing.imageUrl !== '/placeholder.svg' && 
+                  listing.imageUrl.startsWith('http')
+          ? listing.imageUrl 
+          : null,
+        score: listing.trustScore,
+        alerts: listing.analysis.riskFactors,
+        highlights: listing.analysis.positiveFactors,
+        sourceUrl: listing.directUrl,
+        sourcePlatform: listing.source,
+      };
+    });
+
+    console.log(`Total unique vehicles: ${vehicles.length}`);
+
     return new Response(
       JSON.stringify({
-        listings: uniqueListings,
+        vehicles: vehicles,
         metadata: {
-          totalFound: uniqueListings.length,
+          totalFound: vehicles.length,
           searchQuery: `${searchBrand} ${model}`.trim(),
           averagePrice: Math.round(averagePrice),
           platforms: PLATFORMS.map((p) => p.displayName),
