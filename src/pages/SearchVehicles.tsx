@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ const states = [
 ];
 
 export default function SearchVehicles() {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [searchComplete, setSearchComplete] = useState(false);
@@ -180,8 +182,9 @@ export default function SearchVehicles() {
   };
 
   const handleViewDetails = (vehicle: VehicleData) => {
-    // TODO: Navigate to report page
-    console.log("View details:", vehicle);
+    // Save vehicle to sessionStorage for analysis page
+    sessionStorage.setItem("analysisVehicle", JSON.stringify(vehicle));
+    navigate(`/analise/${vehicle.id}`);
   };
 
   const clearFilters = () => {

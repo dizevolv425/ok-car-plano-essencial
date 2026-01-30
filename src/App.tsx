@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import SearchVehicles from "./pages/SearchVehicles";
 import CompareVehicles from "./pages/CompareVehicles";
 import PlateSearch from "./pages/PlateSearch";
+import VehicleAnalysis from "./pages/VehicleAnalysis";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ const App = () => (
           <Route path="/buscar" element={<SearchVehicles />} />
           <Route path="/comparar" element={<CompareVehicles />} />
           <Route path="/consulta-placa" element={<PlateSearch />} />
+          <Route path="/analise/:vehicleId" element={<VehicleAnalysis />} />
           <Route path="/conta" element={<NotFound />} />
           <Route path="/assinatura" element={<NotFound />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
