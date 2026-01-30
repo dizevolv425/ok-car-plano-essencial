@@ -143,7 +143,7 @@ function normalizeYear(value: unknown): number {
 
 // ============= VALIDATION FILTER =============
 
-function isValidVehicleListing(listing: FirecrawlListing): boolean {
+function isValidVehicleListing(listing: FirecrawlListing & { platform?: string }): boolean {
   const title = (listing.title || "").toLowerCase();
   const url = listing.directUrl || "";
   const image = listing.imageUrl || "";
@@ -167,17 +167,66 @@ function isValidVehicleListing(listing: FirecrawlListing): boolean {
 
   const blockedImagePatterns = ["placeholder", "icon", "sprite", "logo", "svg", "data:image", "default", "thumb"];
 
-  if (!listing.price || normalizePrice(listing.price) <= 0) return false;
-  if (!listing.year || normalizeYear(listing.year) < 1950) return false;
+  const blockedDomains = ["example.com", "localhost", "127.0.0.1"];
+
+  const platformDomains: Record<string, string[]> = {
+    olx: ["olx.com.br"],
+    mercadolivre: ["mercadolivre.com.br", "mlstatic.com"],
+    webmotors: ["webmotors.com.br"],
+    icarros: ["icarros.com.br"],
+    kavak: ["kavak.com"],
+    seminovos: ["seminovos.com.br"],
+  };
+
+  // ========== URL HARD VALIDATION ==========
   if (!url.startsWith("http")) return false;
 
-  // 🔥 Imagem precisa parecer uma foto real
-  if (!image.startsWith("http")) return false;
-  if (!/\.(jpg|jpeg|png|webp)$/i.test(image)) return false;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
 
-  for (const pattern of blockedImagePatterns) {
-    if (image.toLowerCase().includes(pattern)) return false;
+    // Bloqueia domínios fake
+    if (blockedDomains.some((d) => host.includes(d))) return false;
+
+    // Garante que o link bate com a plataforma de origem
+    const allowedHosts = platformDomains[listing.platform || ""];
+    if (allowedHosts && !allowedHosts.some((d) => host.includes(d))) {
+      return false;
+    }
+
+    // Bloqueia páginas de busca/categoria
+    const path = parsed.pathname.toLowerCase();
+    if (path.includes("search") || path.includes("categoria") || path.includes("carros") || path.includes("estoque")) {
+      return false;
+    }
+  } catch {
+    return false;
   }
+
+  // ========== IMAGEM ==========
+  if (!image.startsWith("http")) return false;
+
+  // Bloqueia imagens falsas / ícones
+  if (blockedImagePatterns.some((p) => image.toLowerCase().includes(p))) {
+    return false;
+  }
+
+  // Aceita:
+  // - URLs com extensão (jpg/png/webp)
+  // - URLs de CDN sem extensão (mlstatic, olx, kavak, etc)
+  const isLikelyRealImage =
+    /\.(jpg|jpeg|png|webp)$/i.test(image) ||
+    image.includes("mlstatic") ||
+    image.includes("olx") ||
+    image.includes("kavak") ||
+    image.includes("webmotors") ||
+    image.includes("icarros");
+
+  if (!isLikelyRealImage) return false;
+
+  // ========== DADOS ==========
+  if (!listing.price || normalizePrice(listing.price) <= 0) return false;
+  if (!listing.year || normalizeYear(listing.year) < 1950) return false;
 
   for (const word of blockedWords) {
     if (title.includes(word)) return false;
@@ -404,7 +453,10 @@ serve(async (req) => {
 
     for (const result of results) {
       for (const listing of result.listings) {
-        allRawListings.push({ ...listing, platform: result.platform });
+        allRawListings.push({
+          ...listing,
+          platform: result.platform.toLowerCase(), // 🔥 NORMALIZA A PLATAFORMA
+        });
       }
     }
 
