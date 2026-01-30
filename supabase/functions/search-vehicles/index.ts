@@ -199,26 +199,48 @@ function isValidImageUrl(url: string | undefined): boolean {
     return false;
   }
   
-  // Imagem DEVE vir de CDN de marketplace conhecida
+  // VALIDAÇÃO 1: Extensão de imagem no final
+  const hasImageExtension = /\.(jpg|jpeg|png|webp|gif|avif)(\?.*)?$/i.test(url);
+  
+  // VALIDAÇÃO 2: Path contém indicador de imagem
+  const hasImagePath = /(\/img|\/image|\/foto|\/photo|\/thumb|\/pictures|\/fotos|\/dbimg|\/imgadicional|_fotos|\/photos)/i.test(url);
+  
+  // VALIDAÇÃO 3: CDN de imagem conhecida (expandida)
   const validImageCDNs = [
+    // OLX
     'olxcdn.com',
-    'img.olx.com',
-    'olx.com.br',
-    'webmotors.com.br',
-    'mlstatic.com',    // Mercado Livre
-    'http2.mlstatic',  // Mercado Livre CDN
-    'icarros.com',
-    'kavak.com',
-    'seminovos.com.br',
-    'mobiauto.com.br',
+    'img.olx.com.br',
+    'akamaized.net',
+    // Webmotors  
+    'image.webmotors.com.br',
+    'webmotors.com.br/_fotos',
+    // Mercado Livre
+    'mlstatic.com',
+    'http2.mlstatic',
+    'meli-image',
+    // iCarros
+    'img0.icarros.com',
+    'img1.icarros.com',
+    'icarros.com/dbimg',
+    // Kavak
+    'img.kavak.services',
+    'kavak.com/images',
+    // Seminovos
+    'seminovos.com.br/fotos',
+    'seminovos.com.br/img',
+    // CDNs gerais
     'cloudinary.com',
     'amazonaws.com',
     'imgix.net',
+    'cloudfront.net',
   ];
+  const isFromImageCDN = validImageCDNs.some(cdn => urlLower.includes(cdn));
   
-  const hasValidCDN = validImageCDNs.some(cdn => urlLower.includes(cdn));
-  if (!hasValidCDN) {
-    console.log(`Imagem de CDN desconhecida rejeitada: ${url}`);
+  // Deve satisfazer pelo menos UMA das condições de imagem
+  const isImage = hasImageExtension || hasImagePath || isFromImageCDN;
+  
+  if (!isImage) {
+    console.log(`URL não parece ser imagem (sem extensão/path/CDN válida): ${url}`);
     return false;
   }
   
@@ -305,10 +327,12 @@ For each REAL listing visible on the page:
 - mileage: kilometers if visible (e.g., "45.000 km") - leave empty if not shown
 - year: the year if visible (e.g., "2020" or "2019/2020")
 - location: city/state if visible (e.g., "São Paulo - SP")
-- imageUrl: the ACTUAL image URL from the page - must be a real vehicle photo starting with https://, NOT a placeholder, icon, or logo
-- directUrl: the ACTUAL href link to this specific listing page
+- imageUrl: the src attribute of the vehicle PHOTO <img> tag - must end with .jpg, .jpeg, .png, .webp or similar image extension. This is NOT the listing URL!
+- directUrl: the href attribute of the <a> tag that links to this listing's detail page
 
 CRITICAL RULES:
+- imageUrl must be an actual image file URL (ends with .jpg, .webp, .png, etc), NOT the listing page URL
+- directUrl is the listing page URL (NOT the image)
 - If you cannot find a real image URL, return empty string "" for imageUrl
 - If you cannot find the real listing link, return empty string "" for directUrl
 - Do NOT use example.com, test.com, placeholder.com or any made-up URLs
@@ -316,8 +340,8 @@ CRITICAL RULES:
 - Do NOT hallucinate or fabricate any data
 - Only extract listings for ${brand} ${model} vehicles`,
           },
-          timeout: 45000,
-          waitFor: 3000,
+          timeout: 60000,
+          waitFor: 5000,
         }),
       });
 
@@ -408,27 +432,22 @@ function isValidVehicleListing(
   const title = listing.title.toLowerCase();
   const modelLower = model.toLowerCase();
   
-  // 1. NOVA REGRA: Anúncio real SEMPRE tem imagem de CDN válida
-  if (!listing.imageUrl || listing.imageUrl === '' || listing.imageUrl === 'undefined') {
-    console.log(`Rejeitado: Sem imagem - ${listing.title}`);
-    return false;
-  }
-  
-  if (!isValidImageUrl(listing.imageUrl)) {
-    console.log(`Rejeitado: Imagem inválida/fictícia - ${listing.title} (${listing.imageUrl})`);
-    return false;
-  }
-  
-  // 2. NOVA REGRA: Anúncio real SEMPRE tem URL de destino
+  // 1. URL de destino é OBRIGATÓRIA
   if (!listing.directUrl || listing.directUrl === '' || listing.directUrl === 'undefined') {
     console.log(`Rejeitado: Sem URL - ${listing.title}`);
     return false;
   }
   
-  // 3. Verificar URL válida (não fictícia) - CRÍTICO
+  // 2. Verificar URL válida (não fictícia) - CRÍTICO
   if (!isValidUrl(listing.directUrl)) {
     console.log(`Rejeitado: URL inválida - ${listing.directUrl}`);
     return false;
+  }
+  
+  // 3. Imagem é OPCIONAL - apenas logar se não tiver
+  if (!listing.imageUrl || !isValidImageUrl(listing.imageUrl)) {
+    console.log(`Aviso: Sem imagem válida - ${listing.title} (será aceito)`);
+    // NÃO rejeitar - continuar processando
   }
   
   // 2. Verificar se contém o modelo buscado
