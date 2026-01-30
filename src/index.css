@@ -2,95 +2,123 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* OK Car Design System - Automotive Consultancy Platform */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* OK Car Brand Colors (HSL) */
+    /* Navy Blue (#1A2B48) - Primary brand, trust, professionalism */
+    --navy: 216 47% 19%;
+    /* Emerald Green (#2ECC71) - Success, confidence, positive signals */
+    --emerald: 145 63% 49%;
+    /* Alert Yellow (#F1C40F) - Warnings, attention needed */
+    --alert-yellow: 48 90% 50%;
+    /* Deep Red - High risk, danger signals */
+    --danger: 0 72% 51%;
+    
+    /* Core semantic tokens */
+    --background: 210 20% 98%;
+    --foreground: 216 47% 19%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 216 47% 19%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 216 47% 19%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    /* Primary = Navy */
+    --primary: 216 47% 19%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* Secondary = Light navy tint */
+    --secondary: 216 30% 94%;
+    --secondary-foreground: 216 47% 19%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    /* Muted = Soft gray with navy undertone */
+    --muted: 216 20% 95%;
+    --muted-foreground: 216 20% 45%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    /* Accent = Emerald for CTAs */
+    --accent: 145 63% 49%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    /* Destructive = Danger red */
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    /* Success = Emerald */
+    --success: 145 63% 49%;
+    --success-foreground: 0 0% 100%;
 
-    --radius: 0.5rem;
+    /* Warning = Alert yellow */
+    --warning: 48 90% 50%;
+    --warning-foreground: 216 47% 19%;
 
-    --sidebar-background: 0 0% 98%;
+    /* Border and inputs */
+    --border: 216 20% 88%;
+    --input: 216 20% 88%;
+    --ring: 216 47% 19%;
 
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --radius: 0.75rem;
 
-    --sidebar-primary: 240 5.9% 10%;
+    /* Sidebar tokens */
+    --sidebar-background: 216 47% 19%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 145 63% 49%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 216 47% 25%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 216 47% 25%;
+    --sidebar-ring: 145 63% 49%;
 
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    /* Typography scale */
+    --font-display: "Inter", system-ui, sans-serif;
+    --font-body: "Inter", system-ui, sans-serif;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 216 47% 8%;
+    --foreground: 210 20% 95%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 216 47% 12%;
+    --card-foreground: 210 20% 95%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 216 47% 12%;
+    --popover-foreground: 210 20% 95%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 145 63% 49%;
+    --primary-foreground: 216 47% 8%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 216 47% 18%;
+    --secondary-foreground: 210 20% 95%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 216 47% 18%;
+    --muted-foreground: 216 20% 65%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 145 63% 49%;
+    --accent-foreground: 216 47% 8%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 62% 40%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --success: 145 63% 42%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 48 85% 45%;
+    --warning-foreground: 216 47% 8%;
+
+    --border: 216 47% 20%;
+    --input: 216 47% 20%;
+    --ring: 145 63% 49%;
+
+    --sidebar-background: 216 47% 6%;
+    --sidebar-foreground: 210 20% 95%;
+    --sidebar-primary: 145 63% 49%;
+    --sidebar-primary-foreground: 216 47% 8%;
+    --sidebar-accent: 216 47% 15%;
+    --sidebar-accent-foreground: 210 20% 95%;
+    --sidebar-border: 216 47% 15%;
+    --sidebar-ring: 145 63% 49%;
   }
 }
 
@@ -100,6 +128,55 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    @apply font-semibold tracking-tight;
+  }
+
+  h1 {
+    @apply text-4xl md:text-5xl lg:text-6xl leading-tight;
+  }
+
+  h2 {
+    @apply text-3xl md:text-4xl leading-tight;
+  }
+
+  h3 {
+    @apply text-2xl md:text-3xl;
+  }
+
+  h4 {
+    @apply text-xl md:text-2xl;
+  }
+
+  p {
+    @apply leading-relaxed;
+  }
+}
+
+/* Custom utility classes for OK Car */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .gradient-navy {
+    background: linear-gradient(135deg, hsl(var(--navy)) 0%, hsl(216 47% 28%) 100%);
+  }
+
+  .gradient-emerald {
+    background: linear-gradient(135deg, hsl(var(--emerald)) 0%, hsl(145 63% 40%) 100%);
+  }
+
+  .shadow-soft {
+    box-shadow: 0 4px 20px -4px hsl(var(--navy) / 0.1);
+  }
+
+  .shadow-card {
+    box-shadow: 0 2px 12px -2px hsl(var(--navy) / 0.08);
   }
 }
