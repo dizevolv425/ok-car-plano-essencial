@@ -274,6 +274,121 @@ function deduplicateListings(listings: VehicleListing[]): VehicleListing[] {
   });
 }
 
+// ============= SCRAPE RESULT TYPE =============
+
+interface ScrapeResult {
+  listings: FirecrawlListing[];
+  error?: string;
+}
+
+// ============= PLATFORM URL BUILDER =============
+
+function buildPlatformUrl(platform: string, brand: string, model: string): string {
+  const searchTerm = `${brand} ${model}`.trim().toLowerCase().replace(/\s+/g, "-");
+  const encodedSearch = encodeURIComponent(`${brand} ${model}`.trim());
+
+  const urls: Record<string, string> = {
+    icarros: `https://www.icarros.com.br/comprar/${brand.toLowerCase()}/${model.toLowerCase()}`,
+    webmotors: `https://www.webmotors.com.br/carros/estoque?tipoveiculo=carros&marca1=${brand}&modelo1=${model}`,
+    olx: `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios?q=${encodedSearch}`,
+    mercadolivre: `https://carros.mercadolivre.com.br/${searchTerm}`,
+    kavak: `https://www.kavak.com/br/carros-usados/${brand.toLowerCase()}-${model.toLowerCase()}`,
+    seminovos: `https://www.seminovos.com.br/carro/${brand.toLowerCase()}/${model.toLowerCase()}`,
+  };
+
+  return urls[platform] || `https://www.google.com/search?q=${encodedSearch}+carro`;
+}
+
+// ============= SCRAPE FROM PLATFORM =============
+
+async function scrapeFromPlatform(
+  platform: string,
+  apiKey: string,
+  brand: string,
+  model: string,
+  _filters: SearchFilters
+): Promise<ScrapeResult> {
+  const url = buildPlatformUrl(platform, brand, model);
+
+  const extractionSchema = {
+    type: "object",
+    properties: {
+      listings: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            title: { type: "string" },
+            price: { type: "number" },
+            mileage: { type: "number" },
+            year: { type: "number" },
+            location: { type: "string" },
+            imageUrl: { type: "string" },
+            directUrl: { type: "string" },
+          },
+        },
+      },
+    },
+  };
+
+  const extractionPrompt = `
+    Extract all vehicle listings from this page. For each listing, get:
+    - title: full vehicle title/name
+    - price: numeric price in BRL (just the number)
+    - mileage: kilometers driven (just the number)
+    - year: vehicle year (4 digit number)
+    - location: city/state location
+    - imageUrl: main image URL of the vehicle (must be a complete URL starting with http)
+    - directUrl: direct link to the listing page (must be a complete URL starting with http)
+    
+    Only include actual vehicle listings, not ads or promotions.
+    Return empty array if no listings found.
+  `;
+
+  try {
+    console.log(`[${platform}] Scraping: ${url}`);
+
+    const response = await fetch("https://api.firecrawl.dev/v1/scrape", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        url,
+        formats: [
+          {
+            type: "extract",
+            schema: extractionSchema,
+            prompt: extractionPrompt,
+          },
+        ],
+        waitFor: 3000,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[${platform}] Firecrawl error: ${response.status} - ${errorText}`);
+      return { listings: [], error: `HTTP ${response.status}` };
+    }
+
+    const data = await response.json();
+    console.log(`[${platform}] Response received`);
+
+    // Handle nested response structure
+    const extractedData = data?.data?.extract || data?.extract || data?.data || {};
+    const listings: FirecrawlListing[] = extractedData?.listings || [];
+
+    console.log(`[${platform}] Found ${listings.length} listings`);
+
+    return { listings };
+  } catch (error) {
+    console.error(`[${platform}] Scrape error:`, error);
+    return { listings: [], error: error instanceof Error ? error.message : "Unknown error" };
+  }
+}
+
 // ============= MAIN HANDLER =============
 
 serve(async (req) => {
