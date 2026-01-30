@@ -68,51 +68,6 @@ interface SearchFilters {
   priceMax?: number;
 }
 
-// ============= PLATFORM URL BUILDERS =============
-
-const platformBuilders: Record<string, (brand: string, model: string, filters: SearchFilters) => string> = {
-  icarros: (brand, model, filters) => {
-    const terms = [brand, model].filter(Boolean).join("+");
-    let url = `https://www.icarros.com.br/comprar/brasil`;
-    const params = new URLSearchParams();
-    if (terms) params.set("texto", terms);
-    if (filters.yearMin) params.set("anoini", filters.yearMin.toString());
-    if (filters.yearMax) params.set("anofim", filters.yearMax.toString());
-    const qs = params.toString();
-    return qs ? `${url}?${qs}` : url;
-  },
-
-  webmotors: (brand, model, filters) => {
-    const params = new URLSearchParams();
-    if (brand) params.set("marca1", brand.toUpperCase());
-    if (model) params.set("modelo1", model.toUpperCase());
-    if (filters.yearMin) params.set("aession", filters.yearMin.toString());
-    const qs = params.toString();
-    return `https://www.webmotors.com.br/carros/estoque${qs ? `?${qs}` : ""}`;
-  },
-
-  olx: (brand, model) => {
-    const terms = [brand, model].filter(Boolean).join("+");
-    return `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios?q=${encodeURIComponent(terms)}`;
-  },
-
-  mercadolivre: (brand, model) => {
-    const terms = [brand, model].filter(Boolean).join("-");
-    if (!terms) return "https://carros.mercadolivre.com.br/";
-    return `https://carros.mercadolivre.com.br/${encodeURIComponent(terms)}`;
-  },
-
-  kavak: (brand, model) => {
-    const terms = [brand, model].filter(Boolean).join("+");
-    return `https://www.kavak.com/br/carros-usados${terms ? `?search=${encodeURIComponent(terms)}` : ""}`;
-  },
-
-  seminovos: (brand, model) => {
-    const terms = [brand, model].filter(Boolean).join("+");
-    return `https://www.seminovos.com.br/carro${terms ? `?busca=${encodeURIComponent(terms)}` : ""}`;
-  },
-};
-
 // ============= NORMALIZATION UTILITIES =============
 
 function normalizePrice(value: unknown): number {
@@ -136,12 +91,12 @@ function normalizeMileage(value: unknown): number | null {
 }
 
 function normalizeYear(value: unknown): number {
-  if (typeof value === "number" && !isNaN(value) && value > 1900 && value < 2100) return value;
+  if (typeof value === "number" && value > 1900 && value < 2100) return value;
   const match = String(value || "").match(/(19|20)\d{2}/);
   return match ? parseInt(match[0], 10) : new Date().getFullYear();
 }
 
-// ============= VALIDATION FILTER =============
+// ============= HARD VALIDATION FILTER =============
 
 function isValidVehicleListing(listing: FirecrawlListing & { platform?: string }): boolean {
   const title = (listing.title || "").toLowerCase();
@@ -165,9 +120,9 @@ function isValidVehicleListing(listing: FirecrawlListing & { platform?: string }
     "moto",
   ];
 
-  const blockedImagePatterns = ["placeholder", "icon", "sprite", "logo", "svg", "data:image", "default", "thumb"];
-
   const blockedDomains = ["example.com", "localhost", "127.0.0.1"];
+
+  const blockedImagePatterns = ["placeholder", "icon", "sprite", "logo", "svg", "data:image", "default", "thumb"];
 
   const platformDomains: Record<string, string[]> = {
     olx: ["olx.com.br"],
@@ -178,53 +133,52 @@ function isValidVehicleListing(listing: FirecrawlListing & { platform?: string }
     seminovos: ["seminovos.com.br"],
   };
 
-  // ========== URL HARD VALIDATION ==========
+  // ========= URL =========
   if (!url.startsWith("http")) return false;
 
+  let parsed: URL;
   try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.toLowerCase();
-
-    // Bloqueia domínios fake
-    if (blockedDomains.some((d) => host.includes(d))) return false;
-
-    // Garante que o link bate com a plataforma de origem
-    const allowedHosts = platformDomains[listing.platform || ""];
-    if (allowedHosts && !allowedHosts.some((d) => host.includes(d))) {
-      return false;
-    }
-
-    // Bloqueia páginas de busca/categoria
-    const path = parsed.pathname.toLowerCase();
-    if (path.includes("search") || path.includes("categoria") || path.includes("carros") || path.includes("estoque")) {
-      return false;
-    }
+    parsed = new URL(url);
   } catch {
     return false;
   }
 
-  // ========== IMAGEM ==========
-  if (!image.startsWith("http")) return false;
+  const host = parsed.hostname.toLowerCase();
+  const path = parsed.pathname.toLowerCase();
 
-  // Bloqueia imagens falsas / ícones
-  if (blockedImagePatterns.some((p) => image.toLowerCase().includes(p))) {
+  // Bloqueia domínios fake
+  if (blockedDomains.some((d) => host.includes(d))) return false;
+
+  // Garante que domínio bate com a plataforma
+  const allowedHosts = platformDomains[listing.platform || ""];
+  if (!allowedHosts || !allowedHosts.some((d) => host.includes(d))) {
     return false;
   }
 
-  // Aceita:
-  // - URLs com extensão (jpg/png/webp)
-  // - URLs de CDN sem extensão (mlstatic, olx, kavak, etc)
-  const isLikelyRealImage =
-    /\.(jpg|jpeg|png|webp)$/i.test(image) ||
-    image.includes("mlstatic") ||
-    image.includes("olx") ||
-    image.includes("kavak") ||
-    image.includes("webmotors") ||
-    image.includes("icarros");
+  // Bloqueia páginas genéricas
+  if (
+    path === "/" ||
+    path.includes("search") ||
+    path.includes("categoria") ||
+    path.includes("estoque") ||
+    path.includes("carros")
+  ) {
+    return false;
+  }
 
-  if (!isLikelyRealImage) return false;
+  // ========= IMAGEM =========
+  if (!image.startsWith("http")) return false;
+  if (!/\.(jpg|jpeg|png|webp)$/i.test(image)) return false;
+  if (blockedImagePatterns.some((p) => image.toLowerCase().includes(p))) return false;
 
-  // ========== DADOS ==========
+  try {
+    const imgHost = new URL(image).hostname.toLowerCase();
+    if (blockedDomains.some((d) => imgHost.includes(d))) return false;
+  } catch {
+    return false;
+  }
+
+  // ========= DADOS =========
   if (!listing.price || normalizePrice(listing.price) <= 0) return false;
   if (!listing.year || normalizeYear(listing.year) < 1950) return false;
 
@@ -247,7 +201,6 @@ function parseTitleForBrandModel(
   let detectedBrand = defaultBrand || "";
   let detectedModel = defaultModel || "";
 
-  // Detect brand
   if (!detectedBrand) {
     for (const brand of KNOWN_BRANDS) {
       if (cleanTitle.includes(brand.toLowerCase())) {
@@ -257,7 +210,6 @@ function parseTitleForBrandModel(
     }
   }
 
-  // Detect model
   if (!detectedModel && detectedBrand) {
     const words = cleanTitle.split(/\s+/);
     const brandIndex = words.findIndex((w) => w === detectedBrand.toLowerCase());
@@ -275,7 +227,7 @@ function parseTitleForBrandModel(
   };
 }
 
-// ============= SCORING & ANALYSIS =============
+// ============= SCORING =============
 
 function calculateScore(listing: FirecrawlListing): number {
   let score = 5;
@@ -322,103 +274,6 @@ function deduplicateListings(listings: VehicleListing[]): VehicleListing[] {
   });
 }
 
-// ============= SCRAPE FROM PLATFORM =============
-
-const extractionSchema = {
-  type: "object",
-  properties: {
-    listings: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          title: { type: "string", description: "Título do anúncio (marca modelo ano)" },
-          price: { type: "number", description: "Preço em reais (só número, sem R$ ou pontos)" },
-          mileage: { type: "number", description: "Quilometragem em km (só número, sem 'km')" },
-          year: { type: "number", description: "Ano do veículo (ex: 2019)" },
-          location: { type: "string", description: "Cidade e estado (ex: São Paulo, SP)" },
-          imageUrl: { type: "string", description: "URL completa da imagem principal do veículo" },
-          directUrl: { type: "string", description: "URL completa para acessar o anúncio diretamente" },
-        },
-      },
-    },
-  },
-};
-
-const extractionPrompt = `
-Extraia TODOS os anúncios de veículos (carros) visíveis nesta página.
-Para cada anúncio, extraia:
-- title: título completo do anúncio
-- price: preço em reais (apenas número, sem R$ ou pontos)
-- mileage: quilometragem (apenas número, sem "km")
-- year: ano do veículo (ex: 2019)
-- location: cidade e estado (ex: "São Paulo, SP")
-- imageUrl: URL completa da imagem principal do veículo
-- directUrl: URL completa para acessar o anúncio diretamente
-
-Retorne no mínimo 10 anúncios se disponíveis. Ignore peças, acessórios, motos.
-`;
-
-interface ScrapeResult {
-  listings: FirecrawlListing[];
-  error?: string;
-}
-
-async function scrapeFromPlatform(
-  platform: string,
-  apiKey: string,
-  brand: string,
-  model: string,
-  filters: SearchFilters,
-): Promise<ScrapeResult> {
-  const builder = platformBuilders[platform];
-  if (!builder) {
-    console.log(`No builder for platform: ${platform}`);
-    return { listings: [], error: "No builder" };
-  }
-
-  const url = builder(brand, model, filters);
-  console.log(`[${platform}] Scraping URL: ${url}`);
-
-  try {
-    const response = await fetch("https://api.firecrawl.dev/v1/scrape", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        url,
-        formats: ["extract"],
-        extract: {
-          schema: extractionSchema,
-          prompt: extractionPrompt,
-        },
-        waitFor: 8000,
-        onlyMainContent: false,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[${platform}] Firecrawl error ${response.status}: ${errorText}`);
-      return { listings: [], error: `HTTP ${response.status}` };
-    }
-
-    const data = await response.json();
-
-    // Try to find listings in various response structures
-    const extract = data?.data?.extract || data?.extract || {};
-    const listings: FirecrawlListing[] = extract?.listings || [];
-
-    console.log(`[${platform}] Found ${listings.length} listings`);
-    return { listings };
-  } catch (err) {
-    console.error(`[${platform}] Scrape error:`, err);
-    return { listings: [], error: err instanceof Error ? err.message : "Unknown error" };
-  }
-}
-
 // ============= MAIN HANDLER =============
 
 serve(async (req) => {
@@ -437,14 +292,23 @@ serve(async (req) => {
       });
     }
 
-    const filters: SearchFilters = { brand, model, yearMin, yearMax, state, priceMax };
-
     const platformsToScrape = ["icarros", "webmotors", "olx", "mercadolivre", "kavak", "seminovos"];
 
     const scrapePromises = platformsToScrape.map((platform) =>
-      scrapeFromPlatform(platform, FIRECRAWL_API_KEY, brand, model, filters)
+      scrapeFromPlatform(platform, FIRECRAWL_API_KEY, brand, model, {
+        brand,
+        model,
+        yearMin,
+        yearMax,
+        state,
+        priceMax,
+      })
         .then((result) => ({ platform, ...result }))
-        .catch(() => ({ platform, listings: [] as FirecrawlListing[], error: "Scrape failed" })),
+        .catch(() => ({
+          platform,
+          listings: [] as FirecrawlListing[],
+          error: "Scrape failed",
+        })),
     );
 
     const results = await Promise.all(scrapePromises);
@@ -453,14 +317,11 @@ serve(async (req) => {
 
     for (const result of results) {
       for (const listing of result.listings) {
-        allRawListings.push({
-          ...listing,
-          platform: result.platform.toLowerCase(), // 🔥 NORMALIZA A PLATAFORMA
-        });
+        allRawListings.push({ ...listing, platform: result.platform });
       }
     }
 
-    // ✅ FILTER INVALID LISTINGS HERE
+    // 🔥 FILTRO FINAL DE QUALIDADE
     const vehicles: VehicleListing[] = allRawListings.filter(isValidVehicleListing).map((listing, idx) => {
       const { brand: parsedBrand, model: parsedModel } = parseTitleForBrandModel(listing.title || "", brand, model);
 
@@ -495,9 +356,14 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Erro desconhecido" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        error: error instanceof Error ? error.message : "Erro desconhecido",
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
+    );
   }
 });
