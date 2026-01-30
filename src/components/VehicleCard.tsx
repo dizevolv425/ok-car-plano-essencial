@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { RiskGauge } from "@/components/RiskGauge";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Gauge, Calendar, ExternalLink, Car, AlertTriangle } from "lucide-react";
+import { MapPin, Gauge, Calendar, ExternalLink } from "lucide-react";
 import { useState } from "react";
 
 export interface VehicleData {
@@ -39,10 +39,7 @@ const formatPrice = (price: number) => {
   }).format(price);
 };
 
-const formatMileage = (km: number | null | undefined) => {
-  if (km === null || km === undefined || km === 0) {
-    return null; // Will be treated specially in UI
-  }
+const formatMileage = (km: number) => {
   return new Intl.NumberFormat("pt-BR").format(km) + " km";
 };
 
@@ -102,26 +99,12 @@ export function VehicleCard({
         ) : (
           <div 
             className={cn(
-              "w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-muted to-muted/50 gap-2 p-4",
-              vehicle.sourceUrl && "cursor-pointer hover:from-muted/80 hover:to-muted/30 transition-colors"
+              "w-full h-full flex items-center justify-center text-muted-foreground",
+              vehicle.sourceUrl && "cursor-pointer hover:bg-muted/80"
             )}
             onClick={handleImageClick}
           >
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-              <Car className="w-8 h-8 text-primary" />
-            </div>
-            <div className="text-center">
-              <p className="font-semibold text-foreground text-sm">
-                {vehicle.brand} {vehicle.model}
-              </p>
-              <p className="text-xs text-muted-foreground">{vehicle.year}</p>
-            </div>
-            {vehicle.sourceUrl && (
-              <p className="text-xs text-primary flex items-center gap-1 mt-1">
-                <ExternalLink className="w-3 h-3" />
-                Ver fotos no anúncio original
-              </p>
-            )}
+            <span className="text-4xl">🚗</span>
           </div>
         )}
         
@@ -175,14 +158,7 @@ export function VehicleCard({
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Gauge className="w-4 h-4" />
-            {formatMileage(vehicle.mileage) ? (
-              <span>{formatMileage(vehicle.mileage)}</span>
-            ) : (
-              <span className="text-amber-600 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" />
-                Km não informada
-              </span>
-            )}
+            <span>{formatMileage(vehicle.mileage)}</span>
           </div>
           <div className="flex items-center gap-2 text-muted-foreground col-span-2">
             <MapPin className="w-4 h-4" />
@@ -223,14 +199,12 @@ export function VehicleCard({
         </Button>
         {vehicle.sourceUrl && (
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
-            className="bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30"
             asChild
           >
-            <a href={vehicle.sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5">
+            <a href={vehicle.sourceUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="w-4 h-4" />
-              <span className="text-xs">Ver Anúncio</span>
             </a>
           </Button>
         )}
