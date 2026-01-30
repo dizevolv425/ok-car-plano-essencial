@@ -1,229 +1,229 @@
 
-# Correção da Busca de Veículos: Dados Fictícios e Sem Imagem
+# Plano de Correção: Busca de Veículos com Dados Reais
 
-## Diagnóstico do Problema
+## Problemas Diagnosticados nos Logs
 
-Após análise das imagens e do código, identifiquei que os veículos com problemas (sem imagem, nomes errados como "Peugeot Civic", URLs fictícias) são **dados inventados** pelo sistema de extração do Firecrawl quando não consegue encontrar dados reais.
+### 1. Parser de Preço Incorreto
+Os preços estão sendo parseados incorretamente:
+- `"R$ 16.200,00"` vira `1620000` (inclui centavos)
+- O limite de 2.000.000 rejeita esses valores
+- Na exibição, `1620000` aparece como `R$ 1.620.000`
 
-### Padrão identificado nos veículos problemáticos:
+### 2. Validação de Preço Muito Restritiva
+O filtro rejeita preços acima de R$ 2.000.000, mas os preços parseados incluem centavos multiplicados, então:
+- `R$ 108.900,00` → `10890000` → Rejeitado (> 2M)
+- `R$ 16.200,00` → `1620000` → Rejeitado em alguns casos
 
-| Característica | Veículos Problemáticos | Veículos Corretos |
-|----------------|----------------------|-------------------|
-| Imagem | Sem imagem (placeholder) | Imagem real de carro |
-| Marca | Inventada (Peugeot, Volkswagen, Fiat + Civic) | Correta (Honda Civic) |
-| URL | `example.com/listing2` ou similar | URL real da plataforma |
-| Fonte | Geralmente Mercadolivre/Seminovos | OLX, iCarros reais |
+### 3. Imagens Não Extraídas
+O Firecrawl não está retornando as imagens corretamente - o prompt precisa ser mais específico.
 
----
-
-## Causas Raiz
-
-### 1. LLM do Firecrawl inventando dados
-Quando a extração não encontra anúncios reais, o modelo de linguagem preenche com dados fictícios usando o schema fornecido.
-
-### 2. Validação insuficiente
-A função `isValidVehicleListing` apenas verifica se o título contém a marca OU o modelo, mas não valida:
-- Se a URL é real (não é example.com)
-- Se a imagem existe (não é placeholder)
-- Se a marca do título corresponde à marca buscada
-
-### 3. Mismatch de dados Frontend/Backend
-O backend retorna campos diferentes do que o frontend espera, embora não cause diretamente o problema de dados fictícios.
+### 4. Plataformas com Erro/Timeout
+- OLX: HTTP 408 (timeout)
+- Webmotors, Mercado Livre, Kavak: 0 resultados
 
 ---
 
-## Solução Proposta
+## Solucao Tecnica
 
-### Arquivo a Modificar
+### Arquivo: `supabase/functions/search-vehicles/index.ts`
 
-| Arquivo | Mudança |
-|---------|---------|
-| `supabase/functions/search-vehicles/index.ts` | Adicionar validações rigorosas e ajustar formato de resposta |
-
----
-
-## Implementacao Tecnica
-
-### 1. Validar URLs para filtrar dados fictícios
-
-Adicionar função que detecta URLs fictícias:
+### Correção 1: Função `parsePrice` - Tratar Centavos
 
 ```typescript
-function isValidUrl(url: string | undefined): boolean {
-  if (!url || url === '#') return false;
-  
-  // URLs fictícias conhecidas
-  const fakePatterns = [
-    'example.com',
-    'example.org',
-    'placeholder',
-    'lorem',
-    'test.com',
-    'fake',
-    'sample'
-  ];
-  
-  const urlLower = url.toLowerCase();
-  if (fakePatterns.some(pattern => urlLower.includes(pattern))) {
-    return false;
+function parsePrice(priceStr: string | number): number {
+  if (typeof priceStr === 'number') {
+    // Se for número maior que 1M, provavelmente está em centavos
+    if (priceStr > 10000000) {
+      return Math.round(priceStr / 100);
+    }
+    return priceStr;
   }
   
-  // Deve começar com http ou https
-  if (!url.startsWith('http://') && !url.startsWith('https://')) {
-    return false;
+  // Remover "R$" e espaços
+  let cleaned = priceStr.replace(/R\$\s*/gi, '').trim();
+  
+  // Detectar formato brasileiro: 16.200,00 ou 16200,00
+  // O último separador antes de 2 dígitos finais é decimal
+  const brMatch = cleaned.match(/^([\d.]+),(\d{2})$/);
+  if (brMatch) {
+    // Formato brasileiro: 16.200,00 → 16200.00
+    const intPart = brMatch[1].replace(/\./g, '');
+    return parseInt(intPart, 10);
   }
   
-  return true;
+  // Se não tem vírgula, apenas remover pontos e parsear
+  const noSeparators = cleaned.replace(/[^\d]/g, '');
+  let value = parseInt(noSeparators, 10) || 0;
+  
+  // Se valor parecer muito alto (acima de 10M), dividir por 100
+  if (value > 10000000) {
+    value = Math.round(value / 100);
+  }
+  
+  return value;
 }
 ```
 
-### 2. Validar se marca é compatível com modelo
-
-Para "Civic", apenas aceitar Honda. Criar mapeamento de modelos exclusivos:
+### Correção 2: Ajustar Limites de Validação
 
 ```typescript
-const EXCLUSIVE_MODELS: Record<string, string[]> = {
-  'civic': ['honda'],
-  'corolla': ['toyota'],
-  'gol': ['volkswagen'],
-  'onix': ['chevrolet'],
-  'polo': ['volkswagen'],
-  'hb20': ['hyundai'],
-  'renegade': ['jeep'],
-  'compass': ['jeep'],
-  'kicks': ['nissan'],
-  'tracker': ['chevrolet'],
-  'creta': ['hyundai'],
-  'hilux': ['toyota'],
-  's10': ['chevrolet'],
-  'ranger': ['ford'],
-  'amarok': ['volkswagen'],
-  'sentra': ['nissan'],
-  'city': ['honda'],
-  'fit': ['honda'],
-  'yaris': ['toyota'],
-  'etios': ['toyota'],
-};
+// Na função isValidVehicleListing
+// 4. Validar preço - ajustar limites
+const price = parsePrice(listing.price || '0');
+if (price < 5000 || price > 5000000) {  // Aumentar para 5M
+  console.log(`Rejeitado: Preço inválido (${price}) - ${listing.title}`);
+  return false;
+}
 ```
 
-### 3. Melhorar isValidVehicleListing
+### Correção 3: Melhorar Prompt de Extração para Imagens
 
 ```typescript
-function isValidVehicleListing(
-  listing: { 
-    title?: string; 
-    price?: string | number; 
-    year?: string | number;
-    directUrl?: string;
-    imageUrl?: string;
-  },
+prompt: `Extract all vehicle listings from this page. For each listing extract:
+- title: the complete vehicle name (brand + model + version)
+- price: the price as shown (e.g., "R$ 89.900" or "89900")
+- mileage: kilometers driven (e.g., "45.000 km")
+- year: vehicle year (e.g., "2020" or "2019/2020")
+- location: city/region (e.g., "São Paulo - SP")
+- imageUrl: the MAIN vehicle photo URL (must start with https:// and be a real image URL, not a placeholder or icon)
+- directUrl: the full URL link to this specific listing page
+
+IMPORTANT:
+- Only extract REAL listings visible on the page
+- imageUrl must be the actual vehicle photo, not site logos or icons
+- directUrl must be the real link to the listing, not example.com
+- Focus on ${brand} ${model} vehicles`
+```
+
+### Correção 4: Aumentar Timeout e Adicionar Retry
+
+```typescript
+async function scrapeFromPlatform(
+  platform: string,
+  apiKey: string,
   brand: string,
-  model: string
-): boolean {
-  if (!listing.title) return false;
+  model: string,
+  filters: { yearMin?: number; yearMax?: number; priceMin?: number; priceMax?: number }
+): Promise<ScrapeResult> {
+  const maxRetries = 2;
   
-  const title = listing.title.toLowerCase();
-  const modelLower = model.toLowerCase();
-  
-  // 1. Verificar URL válida (não fictícia)
-  if (!isValidUrl(listing.directUrl)) {
-    console.log(`Rejeitado: URL inválida - ${listing.directUrl}`);
-    return false;
-  }
-  
-  // 2. Verificar se contém o modelo buscado
-  if (!title.includes(modelLower)) {
-    return false;
-  }
-  
-  // 3. Verificar se a marca no título é compatível
-  const exclusiveBrands = EXCLUSIVE_MODELS[modelLower];
-  if (exclusiveBrands) {
-    const titleHasExclusiveBrand = exclusiveBrands.some(
-      b => title.includes(b)
-    );
-    const titleHasWrongBrand = [
-      'peugeot', 'renault', 'fiat', 'volkswagen', 'chevrolet', 
-      'ford', 'toyota', 'honda', 'hyundai', 'nissan', 'jeep', 'bmw'
-    ].filter(b => !exclusiveBrands.includes(b))
-     .some(b => title.includes(b));
-    
-    if (titleHasWrongBrand && !titleHasExclusiveBrand) {
-      console.log(`Rejeitado: Marca incompatível - ${listing.title}`);
-      return false;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const url = buildPlatformUrl(platform, brand, model);
+      
+      const response = await fetch('https://api.firecrawl.dev/v1/scrape', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          url,
+          formats: ['extract'],
+          extract: {
+            schema: { ... },
+            prompt: `...melhorado...`,
+          },
+          timeout: 45000,  // Aumentar para 45s
+          waitFor: 3000,   // Esperar 3s para JS carregar
+        }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 408 && attempt < maxRetries) {
+          console.log(`Retry ${attempt + 1} for ${platform}...`);
+          continue;
+        }
+        console.error(`Firecrawl error for ${platform}: ${response.status}`);
+        return { listings: [], error: `HTTP ${response.status}` };
+      }
+
+      const data = await response.json();
+      const listings = data?.data?.extract?.listings || [];
+      
+      return { listings };
+    } catch (error) {
+      if (attempt < maxRetries) continue;
+      console.error(`Error scraping ${platform}:`, error);
+      return { listings: [], error: String(error) };
     }
   }
   
-  // 4. Validar preço e ano
-  const price = parsePrice(listing.price || '0');
-  if (price < 5000 || price > 2000000) return false;
-  
-  const year = parseYear(listing.year || '0');
-  const currentYear = new Date().getFullYear();
-  if (year < 1990 || year > currentYear + 1) return false;
-  
-  return true;
+  return { listings: [], error: 'Max retries exceeded' };
 }
 ```
 
-### 4. Ajustar formato de resposta
+### Correção 5: Melhorar URLs das Plataformas
 
-Transformar os dados para o formato esperado pelo frontend:
+Algumas URLs podem estar retornando páginas vazias. Atualizar para URLs de busca mais genéricas:
 
 ```typescript
-// Ao final, antes de retornar
-const vehicles = uniqueListings.map(listing => {
-  // Extrair marca do título
-  const titleParts = listing.title.split(' ');
-  const brand = titleParts[0] || searchBrand || 'Desconhecida';
-  const modelName = titleParts.slice(1).join(' ') || model;
+function buildPlatformUrl(platform: string, brand: string, model: string): string {
+  const searchTerm = `${brand} ${model}`.trim();
+  const query = encodeURIComponent(searchTerm);
   
-  return {
-    id: listing.id,
-    brand: brand,
-    model: modelName,
-    year: listing.year,
-    price: listing.price,
-    mileage: listing.mileage || null,
-    location: listing.location,
-    imageUrl: listing.imageUrl && listing.imageUrl !== '/placeholder.svg' 
-      ? listing.imageUrl 
-      : null,
-    score: listing.trustScore,
-    alerts: listing.analysis.riskFactors,
-    highlights: listing.analysis.positiveFactors,
-    sourceUrl: listing.directUrl !== '#' ? listing.directUrl : null,
-    sourcePlatform: listing.source,
-  };
-});
+  switch (platform) {
+    case 'icarros':
+      // URL de busca genérica
+      return `https://www.icarros.com.br/ache/listaanuncios.jsp?ord=35&pag=1&sop=esc_2.1_-esc_${encodeURIComponent(brand)}&mession=1&palavra=${encodeURIComponent(model)}`;
+    case 'webmotors':
+      return `https://www.webmotors.com.br/carros/estoque?tipoveiculo=carros&estadocidade=&marca1=${encodeURIComponent(brand)}&modelo1=${encodeURIComponent(model)}`;
+    case 'olx':
+      return `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios?q=${query}`;
+    case 'mercadolivre':
+      // URL de busca direta
+      return `https://lista.mercadolivre.com.br/veiculos/carros-caminhonetes/${query}`;
+    case 'kavak':
+      return `https://www.kavak.com/br/busca?search=${query}`;
+    case 'seminovos':
+      return `https://www.seminovos.com.br/carro?q=${query}`;
+    default:
+      return `https://www.google.com/search?q=${query}+carro+venda`;
+  }
+}
+```
 
-return new Response(
-  JSON.stringify({
-    vehicles: vehicles,  // Frontend espera "vehicles"
-    metadata: { ... }
-  }),
-  { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-);
+### Correção 6: Validação de Imagem Melhorada
+
+```typescript
+// Na transformação final
+imageUrl: (() => {
+  const img = listing.imageUrl;
+  if (!img) return null;
+  if (img === '/placeholder.svg') return null;
+  if (!img.startsWith('http')) return null;
+  // Verificar se parece ser uma imagem real
+  const imgLower = img.toLowerCase();
+  if (imgLower.includes('placeholder') || imgLower.includes('default') || imgLower.includes('icon')) {
+    return null;
+  }
+  // Verificar extensões comuns de imagem ou URLs de CDN
+  const isImageUrl = /\.(jpg|jpeg|png|webp|gif)/i.test(img) || 
+                     img.includes('cloudinary') ||
+                     img.includes('imgix') ||
+                     img.includes('amazonaws') ||
+                     img.includes('mlstatic'); // Mercado Livre
+  return isImageUrl ? img : null;
+})(),
 ```
 
 ---
 
-## Resultados Esperados
+## Resumo das Mudancas
+
+| Problema | Solução |
+|----------|---------|
+| Preço R$ 16.200 vira 1.620.000 | Corrigir `parsePrice` para detectar centavos |
+| Limite de preço muito baixo | Aumentar de 2M para 5M |
+| Imagens não extraídas | Melhorar prompt do Firecrawl + validação |
+| Timeout OLX | Aumentar timeout + retry |
+| URLs não retornam resultados | Usar URLs de busca genéricas |
+
+## Resultado Esperado
 
 | Antes | Depois |
 |-------|--------|
-| 40 anúncios (com fictícios) | Apenas anúncios reais |
-| "Peugeot Civic", "Fiat Civic" | Apenas "Honda Civic" |
-| URLs example.com | URLs reais das plataformas |
-| Muitos sem imagem | Apenas anúncios com dados válidos |
-| Dados não aparecem no card | Formato correto para VehicleData |
-
----
-
-## Resumo das Mudanças
-
-1. **Adicionar** função `isValidUrl()` para detectar URLs fictícias
-2. **Adicionar** mapeamento `EXCLUSIVE_MODELS` para validar compatibilidade marca/modelo
-3. **Melhorar** `isValidVehicleListing()` com validações mais rigorosas
-4. **Transformar** resposta para formato `vehicles` esperado pelo frontend
-5. **Filtrar** listagens sem URL válida ou com marca incompatível
+| 1 veículo | Múltiplos veículos de todas plataformas |
+| Preço errado (1.620.000) | Preço correto (16.200) |
+| Sem imagem | Imagem real do veículo |
+| URL fictícia | URL real do anúncio |
