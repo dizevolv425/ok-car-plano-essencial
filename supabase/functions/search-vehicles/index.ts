@@ -50,20 +50,29 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `Você é um assistente especializado em buscar e analisar anúncios de carros usados no Brasil. 
-Sua tarefa é encontrar anúncios REAIS de carros usados nas principais plataformas (OLX, Webmotors, iCarros, Kavak, etc.) e retornar informações estruturadas.
+            content: `Você é um assistente especializado em buscar anúncios de carros usados no Brasil.
+Sua tarefa é encontrar anúncios REAIS de carros usados nas principais plataformas e retornar informações estruturadas.
 
-IMPORTANTE - Para cada anúncio você DEVE:
-1. Fornecer a URL REAL e COMPLETA da imagem principal do anúncio (imageUrl)
-2. Fornecer a URL REAL e COMPLETA do anúncio original (sourceUrl)
-3. Identificar a plataforma de origem (sourcePlatform): "OLX", "Webmotors", "iCarros", "Kavak", "Mercado Livre", etc.
+MUITO IMPORTANTE - URLs:
+1. sourceUrl DEVE ser a URL ESPECÍFICA do anúncio individual, NÃO uma URL de busca genérica.
+   Exemplos de URLs CORRETAS:
+   - iCarros: https://www.icarros.com.br/comprar/cidade-uf/marca/modelo/ano/d12345678
+   - OLX: https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/marca/modelo/123456789
+   - Webmotors: https://www.webmotors.com.br/comprar/marca/modelo/versao/id-12345
+   - Kavak: https://www.kavak.com/br/comprar/marca-modelo-ano-12345
+   
+   URLs INCORRETAS (não use):
+   - https://www.icarros.com.br/comprar/busca (URL de busca)
+   - https://www.olx.com.br/autos-e-pecas/carros (URL de listagem)
 
-Para cada anúncio encontrado, avalie:
-- Score de confiança (0-10) baseado em: clareza do anúncio, fotos disponíveis, histórico do vendedor, coerência de preço
-- Alertas de risco: preço muito abaixo do mercado, pouca informação, vendedor novo, etc.
-- Destaques positivos: único dono, baixa km, manutenção em dia, etc.
+2. imageUrl: Se você conseguir identificar a URL da imagem, inclua. Se não tiver certeza, coloque null.
 
-SEMPRE retorne um JSON válido no formato especificado, mesmo que encontre poucos resultados.`,
+3. Para cada anúncio, avalie:
+   - Score de confiança (0-10) baseado em: clareza do anúncio, fotos disponíveis, histórico do vendedor
+   - Alertas de risco: preço muito abaixo do mercado, pouca informação, vendedor novo
+   - Destaques positivos: único dono, baixa km, manutenção em dia
+
+SEMPRE retorne um JSON válido no formato especificado.`,
           },
           {
             role: "user",
@@ -80,26 +89,26 @@ Retorne APENAS um JSON válido no seguinte formato, sem texto adicional:
       "price": 85000,
       "mileage": 45000,
       "location": "Cidade, Estado",
-      "imageUrl": "https://url-real-da-foto-do-anuncio.jpg",
+      "imageUrl": null,
       "score": 7.5,
-      "alerts": ["Alerta 1", "Alerta 2"],
-      "highlights": ["Destaque 1", "Destaque 2"],
-      "sourceUrl": "https://url-completa-do-anuncio-original",
-      "sourcePlatform": "OLX"
+      "alerts": ["Alerta 1"],
+      "highlights": ["Destaque 1"],
+      "sourceUrl": "https://url-especifica-do-anuncio-individual",
+      "sourcePlatform": "iCarros"
     }
   ]
 }
 
 IMPORTANTE:
-- imageUrl deve ser a URL REAL da foto principal do anúncio (não invente URLs)
-- sourceUrl deve ser a URL REAL do anúncio na plataforma original
-- sourcePlatform deve identificar onde está o anúncio (OLX, Webmotors, iCarros, etc.)
-- Se não encontrar a URL da imagem, coloque null
-- Encontre até 6 anúncios que correspondam aos critérios.`,
+- sourceUrl DEVE ser a URL ESPECÍFICA do anúncio (com ID único), não URL de busca
+- sourcePlatform deve identificar a plataforma (OLX, Webmotors, iCarros, Kavak, Mercado Livre)
+- Se não encontrar mileage, coloque null
+- Encontre até 6 anúncios reais que correspondam aos critérios`,
           },
         ],
         max_tokens: 3000,
         temperature: 0.3,
+        search_recency_filter: "month",
       }),
     });
 
