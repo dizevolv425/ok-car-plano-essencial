@@ -13,9 +13,10 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { VehicleCard, VehicleData } from "@/components/VehicleCard";
+import { VehicleAIChat } from "@/components/VehicleAIChat";
 import { LoadingState } from "@/components/LoadingState";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -343,6 +344,9 @@ export default function SearchVehicles() {
       </main>
 
       <Footer />
+
+      {/* AI Chat Widget */}
+      <VehicleAIChat vehicles={results} />
     </div>
   );
 }
