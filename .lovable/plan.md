@@ -1,270 +1,336 @@
 
-# Plano: Página de Análise Detalhada do Veículo
+# Plano: Redesign Visual da Pagina de Analise
 
-## Visão Geral
+## Visao Geral
 
-Quando o usuário clica em "Ver Análise" em um `VehicleCard`, será redirecionado para uma página dedicada com análise completa gerada por IA (Perplexity). A página apresentará informações detalhadas sobre o veículo, incluindo riscos, histórico do modelo, custos de manutenção, estimativa de seguro e recomendações de inspeção.
+Transformar a interface atual das tabs de Riscos, Problemas, Custos e Seguro em um layout moderno, dinamico e profissional, mantendo todas as informacoes existentes mas elevando significativamente a hierarquia visual e usabilidade.
 
 ---
 
-## Fluxo do Usuário
+## Diagnostico do Layout Atual
+
+| Aspecto | Problema Identificado |
+|---------|----------------------|
+| Tabs | Compactas, sem destaque visual para o conteudo ativo |
+| Cards de conteudo | Layout "chapado", apenas Markdown renderizado sem estrutura |
+| Hierarquia | Todas as informacoes parecem ter o mesmo peso visual |
+| Espacamento | Denso, sem respiro entre secoes |
+| Indicadores visuais | Ausencia de badges de criticidade ou status |
+| Responsividade | Basica, nao otimizada para diferentes tamanhos |
+
+---
+
+## Novas Estruturas Visuais Propostas
+
+### 1. Header Visual por Secao
+
+Cada tab tera um header visual distintivo com:
+- Icone grande em destaque com background colorido
+- Titulo principal e subtitulo explicativo
+- Badge de status geral (ex: "3 alertas", "Custo medio")
 
 ```text
-[Lista de Resultados]
-        |
-        | clica "Ver Análise"
-        v
-[/analise/:vehicleId]
-        |
-        |-- Carrega dados do veículo (sessionStorage)
-        |-- Chama Edge Function para análise IA
-        |
-        v
-[Página com análise completa]
-        |
-        +-- Dados do veículo (imagem, preço, specs)
-        +-- Score de Confiança (gauge grande)
-        +-- Análise de Risco (IA)
-        +-- Problemas Comuns do Modelo (IA)
-        +-- Custo de Manutenção Estimado (IA)
-        +-- Estimativa de Seguro (IA)
-        +-- Checklist de Inspeção
-        +-- Chat IA contextualizado
++----------------------------------------------------------+
+|  [Icon]   ANALISE DE RISCOS                              |
+|           Avaliacao detalhada de sinais de alerta        |
+|                                          [Badge: 3 alertas]
++----------------------------------------------------------+
 ```
 
----
+### 2. Cards de Insight com Criticidade
 
-## Componentes da Página
+Em vez de apenas Markdown corrido, organizar em cards individuais:
 
-### 1. Header com Dados do Veículo
-- Imagem do veículo (ou placeholder com marca)
-- Titulo original do anuncio
-- Marca, Modelo, Ano
-- Preco formatado
-- Quilometragem
-- Localizacao
-- Link para anuncio original
+```text
++------------------------+  +------------------------+
+|  [!] ALERTA            |  |  [i] INFORMACAO        |
+|  Preco abaixo mercado  |  |  Quilometragem ok      |
+|  R$ 15k abaixo media   |  |  Compativel com ano    |
+|  [Ver detalhes]        |  |                        |
++------------------------+  +------------------------+
+```
 
-### 2. Score de Confianca (Destaque)
-- `RiskGauge` em tamanho grande
-- Texto explicativo do score
-- Lista de alertas e destaques
+### 3. Grid Responsivo
 
-### 3. Analise de Risco Detalhada
-- Secao gerada por IA via Perplexity
-- Analisa preco vs mercado
-- Verifica quilometragem vs idade
-- Identifica sinais de fraude
-- Apresentada em Markdown
+Desktop: 2-3 colunas lado a lado
+Tablet: 2 colunas
+Mobile: 1 coluna empilhada
 
-### 4. Problemas Comuns do Modelo
-- Pesquisa automatica do modelo
-- Lista de recalls conhecidos
-- Defeitos frequentes reportados
-- Pecas que costumam falhar
+### 4. Indicadores Visuais de Nivel
 
-### 5. Custo de Manutencao
-- Estimativa anual de manutencao
-- Revisoes programadas
-- Pecas de desgaste comum
-- Comparacao com concorrentes
-
-### 6. Estimativa de Seguro
-- Faixa de preco de seguro
-- Fatores que influenciam
-- Dicas para economizar
-
-### 7. Checklist de Inspecao
-- Lista de itens para verificar
-- Organizados por categoria
-- Checkboxes interativos
-
-### 8. Chat IA Contextualizado
-- Widget de chat na pagina
-- Pre-carregado com dados do veiculo
-- Permite perguntas especificas
+| Nivel | Cor | Uso |
+|-------|-----|-----|
+| Critico | Vermelho | Riscos altos, problemas graves |
+| Atencao | Amarelo | Alertas moderados |
+| Positivo | Verde | Pontos favoraveis |
+| Neutro | Azul | Informacoes gerais |
 
 ---
 
-## Arquivos a Criar/Modificar
+## Reestruturacao por Secao
 
-### Novos Arquivos
+### Secao: Riscos
 
-| Arquivo | Descricao |
-|---------|-----------|
-| `src/pages/VehicleAnalysis.tsx` | Pagina principal de analise |
-| `supabase/functions/vehicle-analysis/index.ts` | Edge function para analise detalhada |
+**Layout Novo:**
+```text
++------------------------------------------------------------------+
+|  [AlertTriangle]  ANALISE DE RISCOS                              |
+|                   Avaliacao de confiabilidade do anuncio         |
++------------------------------------------------------------------+
 
-### Arquivos a Modificar
++-- Cards de Risco --+     +-- Cards de Risco --+
+| CRITICO            |     | ATENCAO            |
+| [Badge Vermelho]   |     | [Badge Amarelo]    |
+| Preco muito baixo  |     | Fotos insuficientes|
+| Diferenca de R$ 20k|     | Apenas 3 fotos     |
++--------------------+     +--------------------+
+
++-- Resumo de Riscos --+
+| Score: 6.5/10 | 2 criticos | 1 atencao | 3 ok |
++--------------------+
+```
+
+**Melhorias:**
+- Agrupamento por criticidade (critico, atencao, positivo)
+- Cards individuais com nivel visual
+- Resumo numerico de riscos
+
+### Secao: Problemas
+
+**Layout Novo:**
+```text
++------------------------------------------------------------------+
+|  [Wrench]  PROBLEMAS COMUNS DO MODELO                            |
+|            Baseado em dados de proprietarios e mecanicos         |
++------------------------------------------------------------------+
+
++-- Categoria: Motor --+
+| [!] Correia dentada  | Custo: R$ 800-1.200  | Freq: Alta |
+| [!] Sensor MAP       | Custo: R$ 300-500    | Freq: Media|
++-----------------------+
+
++-- Categoria: Suspensao --+
+| [i] Buchas            | Custo: R$ 400-600   | Freq: Normal|
++---------------------------+
+
++-- Recalls Conhecidos --+
+| [Badge] Recall 2019   | Airbag - Verificado |
++-------------------------+
+```
+
+**Melhorias:**
+- Organizacao por categoria (Motor, Suspensao, Eletrica)
+- Indicador de frequencia e custo estimado
+- Secao separada para Recalls
+
+### Secao: Custos
+
+**Layout Novo:**
+```text
++------------------------------------------------------------------+
+|  [DollarSign]  CUSTO DE MANUTENCAO ESTIMADO                      |
+|                Projecao anual baseada no modelo e ano            |
++------------------------------------------------------------------+
+
++-- Resumo de Custos --+
+| CUSTO ANUAL ESTIMADO |
+|     R$ 4.500 - 6.200 |
+| [Comparado: Medio]   |
++-----------------------+
+
++-- Detalhamento --+
+| Revisao programada      | R$ 800/ano   | [Badge: Obrigatorio] |
+| Pecas de desgaste       | R$ 1.200/ano | [Badge: Estimado]    |
+| Imprevistos             | R$ 1.500/ano | [Badge: Reserva]     |
++-------------------------------------------------------------+
+
++-- Comparativo Segmento --+
+| Este modelo: R$ 5.350    |
+| Media segmento: R$ 4.800 |
+| [Barra visual comparativa]
++---------------------------+
+```
+
+**Melhorias:**
+- Destaque para custo total anual
+- Detalhamento em tabela organizada
+- Comparativo visual com segmento
+
+### Secao: Seguro
+
+**Layout Novo:**
+```text
++------------------------------------------------------------------+
+|  [Shield]  ESTIMATIVA DE SEGURO                                  |
+|            Valores aproximados para perfil padrao                |
++------------------------------------------------------------------+
+
++-- Faixa de Preco --+
+| SEGURO ANUAL       |
+| R$ 2.800 - 4.500   |
+| [Badge: Medio]     |
++--------------------+
+
++-- Fatores que Influenciam --+
+| [+] Ano recente         | Reduz premio   |
+| [-] Modelo visado       | Aumenta premio |
+| [=] Regiao              | Neutro         |
++-----------------------------+
+
++-- Dicas para Economizar --+
+| - Rastreador pode reduzir 15% |
+| - Franquia maior reduz 20%    |
++-------------------------------+
+```
+
+**Melhorias:**
+- Destaque visual para faixa de preco
+- Lista de fatores com impacto visual
+- Secao de dicas praticas
+
+---
+
+## Componentes Novos a Criar
+
+| Componente | Descricao |
+|------------|-----------|
+| `InsightCard` | Card com nivel de criticidade, icone e conteudo |
+| `SectionHeader` | Header visual para cada secao |
+| `CostSummary` | Card de resumo de custos com barra comparativa |
+| `FactorList` | Lista de fatores com indicadores +/-/= |
+
+---
+
+## Arquivos a Modificar
 
 | Arquivo | Mudanca |
 |---------|---------|
-| `src/App.tsx` | Adicionar rota `/analise/:vehicleId` |
-| `src/pages/SearchVehicles.tsx` | Implementar navegacao no `handleViewDetails` |
-| `src/components/VehicleCard.tsx` | Adicionar `vehicleId` para navegacao |
+| `src/pages/VehicleAnalysis.tsx` | Refatorar layout das tabs |
+| `src/components/InsightCard.tsx` | Novo componente para cards de insight |
+| `src/components/SectionHeader.tsx` | Novo componente para headers de secao |
 
 ---
 
-## Detalhes Tecnicos
+## Melhorias de Estilo CSS
 
-### Nova Rota
+### Novas Classes Utilitarias
 
-```typescript
-// src/App.tsx
-import VehicleAnalysis from "./pages/VehicleAnalysis";
+```css
+/* Cards com nivel de criticidade */
+.insight-card-critical { border-left: 4px solid hsl(var(--destructive)); }
+.insight-card-warning { border-left: 4px solid hsl(var(--warning)); }
+.insight-card-success { border-left: 4px solid hsl(var(--success)); }
+.insight-card-info { border-left: 4px solid hsl(var(--primary)); }
 
-<Route path="/analise/:vehicleId" element={<VehicleAnalysis />} />
-```
-
-### Navegacao do VehicleCard
-
-```typescript
-// src/pages/SearchVehicles.tsx
-import { useNavigate } from "react-router-dom";
-
-const navigate = useNavigate();
-
-const handleViewDetails = (vehicle: VehicleData) => {
-  // Salvar veiculo atual para a pagina de analise
-  sessionStorage.setItem("analysisVehicle", JSON.stringify(vehicle));
-  navigate(`/analise/${vehicle.id}`);
-};
-```
-
-### Edge Function `vehicle-analysis`
-
-```typescript
-// Endpoint: POST /vehicle-analysis
-// Body: { vehicle: VehicleData }
-// Response: {
-//   riskAnalysis: string (markdown),
-//   commonProblems: string (markdown),
-//   maintenanceCost: string (markdown),
-//   insuranceEstimate: string (markdown),
-//   inspectionChecklist: Array<{category, items: string[]}>
-// }
-```
-
-A funcao fara uma chamada ao Perplexity com prompt especifico para gerar cada secao da analise, usando o modelo `sonar` para pesquisar dados atualizados do mercado brasileiro.
-
-### Estrutura da Pagina `VehicleAnalysis.tsx`
-
-```typescript
-export default function VehicleAnalysis() {
-  const { vehicleId } = useParams();
-  const [vehicle, setVehicle] = useState<VehicleData | null>(null);
-  const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // Carregar veiculo do sessionStorage
-    const stored = sessionStorage.getItem("analysisVehicle");
-    if (stored) {
-      const v = JSON.parse(stored);
-      if (v.id === vehicleId) {
-        setVehicle(v);
-        fetchAnalysis(v);
-      }
-    }
-  }, [vehicleId]);
-
-  const fetchAnalysis = async (v: VehicleData) => {
-    const { data } = await supabase.functions.invoke("vehicle-analysis", {
-      body: { vehicle: v }
-    });
-    setAnalysis(data);
-    setIsLoading(false);
-  };
-
-  // ... render
+/* Header de secao */
+.section-header { 
+  background: linear-gradient(to right, hsl(var(--muted)), transparent);
 }
 ```
 
 ---
 
-## Layout da Pagina
+## Grid Responsivo
 
 ```text
-+--------------------------------------------------+
-|  Header (navegacao)                              |
-+--------------------------------------------------+
-|  Breadcrumb: Buscar > Analise > [Modelo]         |
-+--------------------------------------------------+
-|                                                  |
-|  +-------------+  +---------------------------+  |
-|  |             |  |  Titulo do Anuncio        |  |
-|  |   Imagem    |  |  R$ 89.900                |  |
-|  |   Veiculo   |  |  2020 | 45.000 km | SP    |  |
-|  |             |  |  [Ver Anuncio Original]   |  |
-|  +-------------+  +---------------------------+  |
-|                                                  |
-|  +---------------------------+                   |
-|  |     SCORE DE CONFIANCA    |                   |
-|  |         [GAUGE 8.5]       |                   |
-|  |      Baixo Risco          |                   |
-|  |  [alertas] [destaques]    |                   |
-|  +---------------------------+                   |
-|                                                  |
-|  +-------------------------------------------+   |
-|  | Tabs: Riscos | Problemas | Custos | Seguro|   |
-|  +-------------------------------------------+   |
-|  |                                           |   |
-|  |   Conteudo da tab ativa (Markdown)        |   |
-|  |   gerado pela IA                          |   |
-|  |                                           |   |
-|  +-------------------------------------------+   |
-|                                                  |
-|  +-------------------------------------------+   |
-|  | Checklist de Inspecao                     |   |
-|  | [ ] Motor - Verificar vazamentos          |   |
-|  | [ ] Pneus - Conferir desgaste             |   |
-|  | ...                                       |   |
-|  +-------------------------------------------+   |
-|                                                  |
-|  +-------------------------------------------+   |
-|  | Acoes                                     |   |
-|  | [Comparar] [Voltar] [Ver Anuncio]         |   |
-|  +-------------------------------------------+   |
-|                                                  |
-+--------------------------------------------------+
-|  Footer                                          |
-+--------------------------------------------------+
-|  [Chat IA Widget - canto inferior direito]       |
-+--------------------------------------------------+
+Desktop (>1024px):
++------------+  +------------+  +------------+
+|   Card 1   |  |   Card 2   |  |   Card 3   |
++------------+  +------------+  +------------+
+
+Tablet (768-1024px):
++------------+  +------------+
+|   Card 1   |  |   Card 2   |
++------------+  +------------+
+|   Card 3   |
++------------+
+
+Mobile (<768px):
++------------+
+|   Card 1   |
++------------+
+|   Card 2   |
++------------+
+|   Card 3   |
++------------+
 ```
 
 ---
 
-## Estados de Loading
+## Tipografia Melhorada
 
-Durante o carregamento da analise IA:
-- Skeleton para cada secao
-- Animacao de progresso
-- Texto informativo: "Analisando veiculo com IA..."
-
----
-
-## Tratamento de Erros
-
-1. **Veiculo nao encontrado**: Redirecionar para `/buscar` com toast
-2. **Erro na API**: Mostrar card de erro com botao "Tentar novamente"
-3. **Timeout**: Mostrar analise parcial se disponivel
+| Elemento | Antes | Depois |
+|----------|-------|--------|
+| Titulo de secao | text-lg font-semibold | text-xl font-bold tracking-tight |
+| Subtitulo | Ausente | text-sm text-muted-foreground |
+| Label de card | text-sm | text-xs uppercase tracking-wide |
+| Valor destaque | text-base | text-2xl font-bold |
 
 ---
 
-## Seguranca
+## Implementacao Tecnica
 
-- Dados do veiculo sao armazenados apenas em `sessionStorage` (nao persiste)
-- Edge function valida estrutura do veiculo
-- Sem dados sensiveis expostos
+### Estrutura do InsightCard
+
+```typescript
+interface InsightCardProps {
+  level: "critical" | "warning" | "success" | "info";
+  title: string;
+  description: string;
+  details?: string;
+  metric?: { label: string; value: string };
+}
+```
+
+### Estrutura do SectionHeader
+
+```typescript
+interface SectionHeaderProps {
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+  badge?: { label: string; variant: "success" | "warning" | "danger" };
+}
+```
 
 ---
 
-## Resultado Esperado
+## Parsing do Markdown para Cards
+
+A IA retorna Markdown estruturado. Vamos criar um parser que:
+1. Identifica secoes pelo cabecalho (## ou ###)
+2. Extrai pontos criticos vs informativos
+3. Renderiza em cards separados mantendo a formatacao
+
+```typescript
+function parseAnalysisMarkdown(markdown: string): AnalysisSection[] {
+  // Divide por ## headers
+  // Identifica keywords de risco (ALERTA, ATENCAO, CRITICO)
+  // Retorna array de secoes estruturadas
+}
+```
+
+---
+
+## Resultado Visual Esperado
 
 | Antes | Depois |
 |-------|--------|
-| Botao "Ver Analise" sem acao | Abre pagina dedicada |
-| Sem analise detalhada | Analise completa por IA |
-| Chat generico | Chat contextualizado ao veiculo |
-| Sem checklist | Checklist interativo de inspecao |
+| Markdown corrido sem estrutura | Cards organizados por criticidade |
+| Tabs simples | Headers visuais ricos |
+| Hierarquia plana | Destaque claro para informacoes importantes |
+| Espacamento denso | Respiro visual com gap-6 |
+| Sem indicadores de nivel | Badges e bordas coloridas |
+| Layout estatico | Grid responsivo fluido |
+
+---
+
+## Resumo das Principais Melhorias
+
+1. **Agrupamento por criticidade** - Riscos organizados visualmente por gravidade
+2. **Cards estruturados** - Informacoes em blocos bem definidos com bordas e sombras
+3. **Headers de secao** - Cada tab com header visual distintivo
+4. **Indicadores de status** - Badges coloridos para niveis de alerta
+5. **Comparativos visuais** - Barras e graficos simples para custos
+6. **Grid responsivo** - Layout adaptado para desktop, tablet e mobile
+7. **Tipografia hierarquica** - Titulos, subtitulos e detalhes bem diferenciados
