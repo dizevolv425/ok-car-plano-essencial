@@ -1,141 +1,161 @@
 
-# Integração com Firecrawl para Web Scraping de Anúncios Veiculares
 
-## Problema Identificado
+# Correção: Busca de Veículos Retornando 0 Resultados
 
-A API do Perplexity (modelo Sonar) é uma IA de busca textual que **não consegue**:
-- Extrair URLs reais de imagens dos anúncios
-- Acessar páginas individuais para obter dados estruturados
-- Retornar URLs diretas para anúncios específicos
+## Diagnóstico do Problema
 
-Como resultado, os campos `imageUrl` e `sourceUrl` retornam `null` ou URLs genéricas.
+Os logs mostram claramente:
+```
+Searching with query: carros usados à venda Brasil Civic
+Perplexity response: { "vehicles": [] }
+Found 0 vehicles from Perplexity
+```
 
-## Solução: Integrar Firecrawl para Web Scraping
+**Causa raiz**: A API Perplexity (modelo Sonar) não faz scraping de páginas. Ela apenas analisa snippets de texto dos resultados de busca - que são artigos sobre lançamentos (Civic 2026) e tabelas FIPE, não anúncios individuais de carros usados.
 
-O Firecrawl é um serviço de web scraping disponível como conector que permite extrair dados estruturados das páginas reais de anúncios.
+## Solução: Usar Firecrawl como Fonte Primária
 
-### Fluxo de Busca Atualizado
+Inverter a estratégia: em vez de Perplexity → Firecrawl, usar **Firecrawl diretamente** para fazer scraping das páginas de listagem dos classificados.
+
+### Novo Fluxo de Busca
 
 ```text
-1. Usuário faz busca com filtros
+1. Usuário digita: marca, modelo, filtros
           ↓
-2. Edge Function usa Perplexity para identificar anúncios relevantes
+2. Edge Function monta URLs de busca nas plataformas:
+   - iCarros: https://www.icarros.com.br/comprar/brasil/honda/civic
+   - Webmotors: https://www.webmotors.com.br/carros/.../
           ↓
-3. Para cada anúncio, Firecrawl faz scraping da página real
+3. Firecrawl faz scraping dessas páginas de LISTAGEM
           ↓
-4. Extrai: imagem principal, preço, km, localização, URL direta
+4. Extrai: cards de anúncios com título, preço, km, local, link direto, imagem
           ↓
-5. Retorna dados completos para o frontend
+5. Opcionalmente: usa Perplexity para análise de risco de cada anúncio
+          ↓
+6. Retorna lista completa para o frontend
 ```
 
 ---
 
-## Arquivos a Criar/Modificar
+## Arquivos a Modificar
 
-| Arquivo | Ação |
-|---------|------|
-| `supabase/functions/search-vehicles/index.ts` | Integrar Firecrawl após busca Perplexity |
-| `src/components/VehicleCard.tsx` | Tratar melhor ausência de imagem |
+| Arquivo | Mudança |
+|---------|---------|
+| `supabase/functions/search-vehicles/index.ts` | Reescrever para usar Firecrawl como fonte primária |
 
 ---
 
 ## Implementação Técnica
 
-### 1. Conectar Firecrawl
+### 1. Construir URLs de Busca nos Classificados
 
-Primeiro passo: conectar o serviço Firecrawl ao projeto para disponibilizar a chave de API.
-
-### 2. Atualizar Edge Function search-vehicles
-
-**Mudanças principais:**
+Para cada plataforma, montar a URL de busca correta:
 
 ```
-A) Obter URLs de listagem via Perplexity
-   - Manter busca atual que retorna URLs de páginas de listagem
+iCarros:
+https://www.icarros.com.br/comprar/brasil/{marca}/{modelo}
 
-B) Para cada URL retornada, fazer scraping com Firecrawl
-   - Usar formato 'json' com schema para extrair dados estruturados
-   - Extrair: imageUrl, price, mileage, location, directUrl
+Webmotors:
+https://www.webmotors.com.br/carros/estoque/?marca1={marca}&modelo1={modelo}
 
-C) Schema de extração Firecrawl:
-   {
-     "imageUrl": "URL da primeira imagem do anúncio",
-     "price": "Preço do veículo",
-     "mileage": "Quilometragem",
-     "location": "Cidade/Estado",
-     "directUrl": "URL canônica do anúncio"
-   }
+OLX:
+https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios?q={marca}+{modelo}
 ```
 
-### 3. Otimizações
+### 2. Scraping das Páginas de Listagem
 
-```
-- Limitar scraping a 6 anúncios por busca (evitar lentidão)
-- Executar scraping em paralelo (Promise.all)
-- Cache de resultados (opcional, fase futura)
-- Fallback para dados do Perplexity se scraping falhar
-```
-
-### 4. Melhorar VehicleCard
-
-```
-- Adicionar estado de loading para imagem
-- Melhorar placeholder quando imagem não carrega
-- Mostrar origem da imagem (quando disponível)
-```
-
----
-
-## Exemplos de URLs a Extrair
-
-| Plataforma | Formato URL Esperado |
-|------------|---------------------|
-| iCarros | `https://www.icarros.com.br/comprar/cidade-uf/marca/modelo/ano/dXXXXXXXX` |
-| OLX | `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/...` |
-| Webmotors | `https://www.webmotors.com.br/comprar/marca/modelo/...` |
-| Kavak | `https://www.kavak.com/br/comprar-auto/...` |
-
----
-
-## Código da Edge Function Atualizada
+Usar Firecrawl para extrair os cards de anúncios de cada página:
 
 ```typescript
-// Estrutura geral
-1. Receber parâmetros de busca
-2. Buscar com Perplexity → obter lista de URLs de anúncios
-3. Para cada URL:
-   - Chamar Firecrawl scrape com schema JSON
-   - Extrair imageUrl, preço, km, localização
-4. Combinar dados e retornar
+// Schema para extrair lista de anúncios
+{
+  type: "object",
+  properties: {
+    listings: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          price: { type: "number" },
+          mileage: { type: "number" },
+          year: { type: "number" },
+          location: { type: "string" },
+          imageUrl: { type: "string" },
+          directUrl: { type: "string" }
+        }
+      }
+    }
+  }
+}
 ```
 
-### Schema Firecrawl para Extração
+### 3. Análise de Risco com Perplexity (Opcional)
+
+Após obter os anúncios reais, usar Perplexity apenas para análise:
+- Comparar preço com tabela FIPE
+- Identificar alertas de risco
+- Gerar highlights positivos
+
+### 4. Fallback para Diferentes Plataformas
+
+Ordem de prioridade:
+1. iCarros (estrutura mais limpa para scraping)
+2. Webmotors
+3. OLX (se necessário mais resultados)
+
+---
+
+## Fluxo Detalhado do Código
+
+```text
+1. Receber: brand, model, yearMin, yearMax, state, priceMax
+
+2. Construir URL iCarros:
+   base = "https://www.icarros.com.br/comprar"
+   if state: base += `/${state.toLowerCase()}`
+   else: base += "/brasil"
+   base += `/${brand.toLowerCase()}/${model.toLowerCase()}`
+   if yearMin: base += `?anoini=${yearMin}`
+   if yearMax: base += `&anofim=${yearMax}`
+
+3. Chamar Firecrawl:
+   - URL: url construída acima
+   - formato: json
+   - schema: extração de lista de anúncios
+   - prompt: "Extraia todos os anúncios de carros desta página..."
+
+4. Para cada anúncio extraído:
+   - Gerar ID único
+   - Calcular score básico
+   - Adicionar alertas padrão
+
+5. Retornar lista para o frontend
+```
+
+---
+
+## Exemplo de Resposta Esperada
 
 ```json
 {
-  "type": "object",
-  "properties": {
-    "imageUrl": {
-      "type": "string",
-      "description": "URL da imagem principal do veículo"
-    },
-    "price": {
-      "type": "number",
-      "description": "Preço em reais"
-    },
-    "mileage": {
-      "type": "number",
-      "description": "Quilometragem em km"
-    },
-    "location": {
-      "type": "string",
-      "description": "Cidade e estado"
-    },
-    "title": {
-      "type": "string",
-      "description": "Título do anúncio"
+  "vehicles": [
+    {
+      "id": "icarros-d55261192",
+      "brand": "Honda",
+      "model": "Civic",
+      "year": 2019,
+      "price": 98900,
+      "mileage": 45000,
+      "location": "Joinville, SC",
+      "imageUrl": "https://img.icarros.com/...",
+      "score": 7.5,
+      "alerts": ["Verificar histórico de manutenção"],
+      "highlights": ["Preço na média do mercado"],
+      "sourceUrl": "https://www.icarros.com.br/comprar/joinville-sc/honda/civic/2019/d55261192",
+      "sourcePlatform": "iCarros"
     }
-  }
+  ]
 }
 ```
 
@@ -145,25 +165,23 @@ C) Schema de extração Firecrawl:
 
 | Cenário | Ação |
 |---------|------|
-| Firecrawl não configurado | Usar apenas dados do Perplexity |
-| Scraping falha para uma URL | Manter dados parciais do Perplexity |
-| Imagem não encontrada | Mostrar placeholder estilizado |
-| URL não encontrada | Ocultar botão de link externo |
+| Firecrawl falha | Tentar próxima plataforma |
+| Nenhum anúncio encontrado | Retornar lista vazia com mensagem amigável |
+| Rate limit | Cachear resultados por 5 minutos |
 
 ---
 
-## Limitações e Considerações
+## Limitações
 
-- **Tempo de resposta**: Scraping adiciona latência (~2-5s por página)
-- **Rate limits**: Firecrawl tem limites de requisições
-- **Custo**: Cada scrape consome créditos do Firecrawl
-- **Disponibilidade**: Sites podem bloquear scraping (raro com Firecrawl)
+- Dependência do Firecrawl funcionar corretamente
+- Sites podem mudar estrutura HTML
+- Pode haver delay de 3-5 segundos por plataforma
 
 ---
 
-## Próximos Passos
+## Próximos Passos após Aprovação
 
-1. **Conectar Firecrawl** ao projeto
-2. **Criar edge function auxiliar** para scraping individual
-3. **Atualizar search-vehicles** para usar Firecrawl
-4. **Testar busca completa** com imagens reais
+1. Reescrever a Edge Function `search-vehicles` com novo fluxo
+2. Testar busca por "Honda Civic" para validar
+3. Expandir para outras plataformas se necessário
+
