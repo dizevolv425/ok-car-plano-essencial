@@ -14,7 +14,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { VehicleCard, VehicleData } from "@/components/VehicleCard";
 import { VehicleAIChat } from "@/components/VehicleAIChat";
-import { LoadingState } from "@/components/LoadingState";
+import { SearchProgress } from "@/components/SearchProgress";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -284,10 +284,7 @@ export default function SearchVehicles() {
           {/* Results */}
           <div className="lg:col-span-3">
             {isLoading ? (
-              <LoadingState
-                variant="search"
-                message="Buscando anúncios em múltiplas fontes..."
-              />
+              <SearchProgress isSearching={isLoading} />
             ) : hasSearched && results.length === 0 ? (
               <Card className="p-12 text-center">
                 <div className="space-y-4">
