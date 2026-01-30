@@ -1,176 +1,95 @@
 
-# Melhorias na Busca Veicular: Fotos Reais + IA Conversacional
+# Correção: Exibição de Imagens e Links Diretos nos Resultados
 
-## Visão Geral
+## Diagnóstico do Problema
 
-Duas melhorias principais na página de busca de veículos:
-1. **Fotos reais dos anúncios** com link direto para o anúncio original
-2. **Chat com IA** para perguntas e sugestões proativas sobre o veículo
+Após análise dos logs da Edge Function `search-vehicles`, identifiquei a causa raiz:
 
----
+| Campo | Esperado | Retornado pela API |
+|-------|----------|-------------------|
+| imageUrl | URL da foto real | `null` (sempre) |
+| sourceUrl | Link do anúncio específico | URL de listagem genérica |
+| mileage | Quilometragem | `null` (frequentemente) |
 
-## Parte 1: Fotos Reais e Link para Anúncio Original
+**Causa**: O Perplexity (modelo Sonar) é uma IA de busca que analisa texto/snippets dos resultados, mas **não é um web scraper**. Ele não consegue:
+- Extrair URLs de imagens das páginas
+- Acessar URLs específicas de anúncios individuais
+- Extrair dados estruturados como quilometragem de cada anúncio
 
-### Mudanças no Backend (Edge Function)
+## Solução Proposta
 
-**Arquivo**: `supabase/functions/search-vehicles/index.ts`
+Como solução imediata sem necessidade de integrar novo serviço:
 
-O prompt enviado ao Perplexity será atualizado para:
-- Solicitar explicitamente a URL da imagem principal do anúncio
-- Garantir retorno do `sourceUrl` (link do anúncio original)
-- Incluir campo `sourcePlatform` (OLX, Webmotors, iCarros, etc.)
+### 1. Melhorar o Placeholder Visual
 
-```
-Mudanças no schema JSON retornado:
-{
-  "imageUrl": "URL real da foto do anúncio",
-  "sourceUrl": "URL do anúncio original na plataforma",
-  "sourcePlatform": "OLX | Webmotors | iCarros | ..."
-}
-```
+Em vez do emoji de carro, criar um placeholder informativo com:
+- Marca/Modelo/Ano destacados
+- Cores baseadas na marca do veículo
+- Ícone estilizado do tipo de veículo
 
-### Mudanças no Frontend
+### 2. Refinar o Prompt do Perplexity
 
-**Arquivo**: `src/components/VehicleCard.tsx`
+Ajustar o prompt para:
+- Priorizar busca em páginas de anúncios específicos (não listagens)
+- Solicitar formato de URL mais específico (ex: `/anuncio/123456`)
+- Usar o formato de pesquisa avançado do Perplexity (`search_recency_filter`)
 
-- Exibir imagem real do veículo (já suportado, apenas precisa receber URL válida)
-- Tornar a imagem clicável para abrir o anúncio original
-- Adicionar badge indicando a plataforma de origem (OLX, Webmotors)
-- Manter fallback visual (emoji de carro) quando não houver imagem
+### 3. Tratar mileage null
 
----
+Quando a quilometragem não for informada:
+- Exibir "Km não informada" em vez de "0 km"
+- Adicionar isso como um alerta de risco
 
-## Parte 2: Chat com IA Conversacional
+### 4. Melhorar Feedback Visual
 
-### Novo Componente de Chat
-
-**Novo arquivo**: `src/components/VehicleAIChat.tsx`
-
-Widget de chat flutuante ou integrado ao lado dos resultados que permite:
-- **Perguntas do usuário** sobre os veículos encontrados
-- **Sugestões proativas da IA** com informações relevantes
-
-### Funcionalidades do Chat
-
-| Tipo | Descrição |
-|------|-----------|
-| Problemas comuns | "O Honda Civic 2018 tem problemas conhecidos de suspensão..." |
-| Custo de manutenção | "A manutenção média anual do Corolla é R$ 2.500..." |
-| Custo de seguro | "Seguro estimado para seu perfil: R$ 200-350/mês" |
-| Comparação rápida | "Entre os 3 que você selecionou, o Civic tem menor custo..." |
-| Alertas específicos | "Atenção: o segundo anúncio tem preço 15% abaixo do mercado" |
-
-### Nova Edge Function
-
-**Novo arquivo**: `supabase/functions/vehicle-ai-chat/index.ts`
-
-Endpoint para:
-- Receber pergunta do usuário + contexto dos veículos encontrados
-- Consultar Perplexity com prompt especializado em consultoria automotiva
-- Retornar resposta + sugestões adicionais relevantes
-
-### Integração na Página de Busca
-
-**Arquivo**: `src/pages/SearchVehicles.tsx`
-
-- Adicionar painel lateral ou bottom sheet com o chat
-- Passar contexto dos veículos encontrados para a IA
-- Mostrar sugestões iniciais quando houver resultados
-- Permitir perguntas livres do usuário
+- Indicar claramente que a imagem não está disponível
+- Tornar o botão de link externo mais proeminente
+- Adicionar tooltip explicando que o usuário pode ver fotos no site original
 
 ---
 
-## Estrutura de Dados Atualizada
+## Arquivos a Modificar
 
-### VehicleData (atualizado)
+| Arquivo | Mudança |
+|---------|---------|
+| `src/components/VehicleCard.tsx` | Melhorar placeholder, tratar mileage null, destacar botão de link externo |
+| `supabase/functions/search-vehicles/index.ts` | Refinar prompt para buscar URLs mais específicas |
 
-```typescript
-interface VehicleData {
-  id: string;
-  brand: string;
-  model: string;
-  year: number;
-  price: number;
-  mileage: number;
-  location: string;
-  imageUrl?: string;         // URL da foto real
-  score: number;
-  alerts: string[];
-  highlights: string[];
-  sourceUrl?: string;        // Link do anúncio original
-  sourcePlatform?: string;   // Plataforma de origem
-}
+---
+
+## Detalhes Técnicos
+
+### VehicleCard.tsx - Novo Placeholder
+
+```
+Mudanças:
+1. Substituir emoji por componente visual estilizado
+2. Adicionar mensagem "Clique para ver fotos no anúncio original"
+3. Tratar mileage === null || mileage === 0 como "Não informada"
+4. Aumentar destaque do botão de link externo
 ```
 
-### Novo tipo para Chat
+### search-vehicles/index.ts - Prompt Refinado
 
-```typescript
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
-}
-
-interface AISuggestion {
-  title: string;
-  description: string;
-  type: 'warning' | 'info' | 'tip';
-}
+```
+Mudanças no prompt:
+1. Solicitar explicitamente URLs no formato de anúncio individual
+2. Usar search_recency_filter: "month" para anúncios recentes
+3. Instruir a IA a extrair o ID do anúncio quando visível
+4. Adicionar exemplos de URLs esperadas:
+   - iCarros: /comprar/cidade/marca/modelo/ano/d12345678
+   - OLX: /autos-e-pecas/carros/...123456789
+   - Webmotors: /comprar/marca/modelo/versao/id
 ```
 
 ---
 
-## Fluxo de Uso
+## Limitações Conhecidas
 
-```text
-1. Usuário faz busca → Resultados aparecem com fotos reais
-                     ↓
-2. Card mostra imagem clicável → Abre anúncio original em nova aba
-                     ↓
-3. IA analisa resultados → Mostra sugestões proativas no chat
-                     ↓
-4. Usuário faz pergunta → IA responde com contexto dos veículos
-```
+Mesmo com as melhorias, a limitação fundamental permanece: **o Perplexity não é um scraper**. 
 
----
+Para uma solução completa com imagens reais, seria necessário:
+- Integrar um serviço de scraping (ex: Firecrawl)
+- Usar APIs oficiais das plataformas (quando disponíveis)
 
-## Arquivos a Criar/Modificar
-
-| Arquivo | Ação |
-|---------|------|
-| `supabase/functions/search-vehicles/index.ts` | Modificar prompt para incluir URLs de imagem |
-| `supabase/functions/vehicle-ai-chat/index.ts` | Criar nova Edge Function |
-| `src/components/VehicleCard.tsx` | Adicionar clique na imagem + badge de plataforma |
-| `src/components/VehicleAIChat.tsx` | Criar componente de chat |
-| `src/pages/SearchVehicles.tsx` | Integrar chat e sugestões |
-| `src/lib/api/vehicle-chat.ts` | Funções de API para o chat |
-
----
-
-## Seção Técnica
-
-### Prompt otimizado para Perplexity (busca com imagens)
-
-O novo prompt solicitará:
-- Buscar anúncios com imagens disponíveis
-- Extrair URL da primeira imagem do anúncio
-- Garantir que sourceUrl seja a URL real do anúncio
-
-### Prompt para Chat IA
-
-O chat receberá contexto:
-- Lista de veículos encontrados
-- Histórico da conversa
-- Pergunta do usuário
-
-Responderá com:
-- Resposta direta à pergunta
-- Sugestões adicionais relevantes
-- Alertas de risco quando aplicável
-
-### Tratamento de Erros
-
-- Fallback para placeholder quando imagem não carregar
-- Timeout de 30s para respostas do chat
-- Cache local de sugestões já geradas
+Esta implementação foca em melhorar a experiência com os dados disponíveis e deixar claro para o usuário como acessar as fotos reais.
