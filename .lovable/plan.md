@@ -1,175 +1,229 @@
 
+# Correção da Busca de Veículos: Dados Fictícios e Sem Imagem
 
-# Barra de Progresso com Etapas Detalhadas para Busca de Veículos
+## Diagnóstico do Problema
 
-## Objetivo
+Após análise das imagens e do código, identifiquei que os veículos com problemas (sem imagem, nomes errados como "Peugeot Civic", URLs fictícias) são **dados inventados** pelo sistema de extração do Firecrawl quando não consegue encontrar dados reais.
 
-Criar uma experiência de loading similar ao Lovable que reduz a ansiedade do usuário, mostrando:
+### Padrão identificado nos veículos problemáticos:
 
-1. **Barra de progresso horizontal** com percentual visível
-2. **Legendas dinâmicas** informando cada etapa do processo
-3. **Lista de plataformas** sendo consultadas em tempo real
+| Característica | Veículos Problemáticos | Veículos Corretos |
+|----------------|----------------------|-------------------|
+| Imagem | Sem imagem (placeholder) | Imagem real de carro |
+| Marca | Inventada (Peugeot, Volkswagen, Fiat + Civic) | Correta (Honda Civic) |
+| URL | `example.com/listing2` ou similar | URL real da plataforma |
+| Fonte | Geralmente Mercadolivre/Seminovos | OLX, iCarros reais |
 
 ---
 
-## Arquivos a Modificar
+## Causas Raiz
+
+### 1. LLM do Firecrawl inventando dados
+Quando a extração não encontra anúncios reais, o modelo de linguagem preenche com dados fictícios usando o schema fornecido.
+
+### 2. Validação insuficiente
+A função `isValidVehicleListing` apenas verifica se o título contém a marca OU o modelo, mas não valida:
+- Se a URL é real (não é example.com)
+- Se a imagem existe (não é placeholder)
+- Se a marca do título corresponde à marca buscada
+
+### 3. Mismatch de dados Frontend/Backend
+O backend retorna campos diferentes do que o frontend espera, embora não cause diretamente o problema de dados fictícios.
+
+---
+
+## Solução Proposta
+
+### Arquivo a Modificar
 
 | Arquivo | Mudança |
 |---------|---------|
-| `src/components/SearchProgress.tsx` | **NOVO** - Componente de progresso com barra e etapas |
-| `src/pages/SearchVehicles.tsx` | Substituir `LoadingState` pelo novo componente de progresso |
+| `supabase/functions/search-vehicles/index.ts` | Adicionar validações rigorosas e ajustar formato de resposta |
 
 ---
 
-## Implementação Técnica
+## Implementacao Tecnica
 
-### 1. Novo Componente: SearchProgress
+### 1. Validar URLs para filtrar dados fictícios
 
-Características:
-- Barra de progresso horizontal com transição suave
-- Percentual numérico (ex: "67%")
-- Mensagem principal da etapa atual (ex: "Analisando anúncios encontrados...")
-- Lista de plataformas com ícones de status (pendente/buscando/concluído)
-
-```text
-┌─────────────────────────────────────────────────────────────┐
-│                                                             │
-│              🔍 Buscando veículos...                        │
-│                                                             │
-│  ████████████████████░░░░░░░░░░░░░░  67%                   │
-│                                                             │
-│  Analisando anúncios do Mercado Livre...                    │
-│                                                             │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │ ✓ iCarros           Concluído                       │   │
-│  │ ✓ Webmotors         Concluído                       │   │
-│  │ ⟳ OLX               Buscando...                     │   │
-│  │ ⟳ Mercado Livre     Buscando...                     │   │
-│  │ ○ Kavak             Aguardando                      │   │
-│  │ ○ Seminovos         Aguardando                      │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                                                             │
-│  Dica: Nossa IA analisa cada anúncio para identificar      │
-│  riscos e oportunidades.                                    │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### 2. Etapas do Processo (Simulação no Frontend)
-
-Como a Edge Function processa em paralelo e retorna tudo de uma vez, simularemos o progresso no frontend:
-
-| Etapa | % | Mensagem |
-|-------|---|----------|
-| Início | 0-5% | "Iniciando busca..." |
-| Preparação | 5-10% | "Preparando filtros de pesquisa..." |
-| iCarros | 10-25% | "Consultando iCarros..." |
-| Webmotors | 25-40% | "Consultando Webmotors..." |
-| OLX | 40-55% | "Consultando OLX..." |
-| Mercado Livre | 55-70% | "Consultando Mercado Livre..." |
-| Kavak | 70-80% | "Consultando Kavak..." |
-| Seminovos | 80-90% | "Consultando Seminovos..." |
-| Análise | 90-95% | "Analisando anúncios encontrados..." |
-| Finalização | 95-100% | "Organizando resultados..." |
-
-### 3. Interface do Componente
+Adicionar função que detecta URLs fictícias:
 
 ```typescript
-interface SearchProgressProps {
-  isSearching: boolean;
-  onComplete?: () => void;
-}
-
-interface PlatformStatus {
-  name: string;
-  displayName: string;
-  status: 'pending' | 'searching' | 'completed' | 'error';
-}
-```
-
-### 4. Lógica de Progresso Simulado
-
-```typescript
-// Plataformas a serem "consultadas"
-const platforms = [
-  { name: 'icarros', displayName: 'iCarros' },
-  { name: 'webmotors', displayName: 'Webmotors' },
-  { name: 'olx', displayName: 'OLX' },
-  { name: 'mercadolivre', displayName: 'Mercado Livre' },
-  { name: 'kavak', displayName: 'Kavak' },
-  { name: 'seminovos', displayName: 'Seminovos' },
-];
-
-// Simular progresso enquanto aguarda resposta
-useEffect(() => {
-  if (!isSearching) return;
+function isValidUrl(url: string | undefined): boolean {
+  if (!url || url === '#') return false;
   
-  const interval = setInterval(() => {
-    setProgress(prev => {
-      // Avança gradualmente até 90%, depois espera a resposta real
-      if (prev < 90) return prev + Math.random() * 3;
-      return prev;
-    });
+  // URLs fictícias conhecidas
+  const fakePatterns = [
+    'example.com',
+    'example.org',
+    'placeholder',
+    'lorem',
+    'test.com',
+    'fake',
+    'sample'
+  ];
+  
+  const urlLower = url.toLowerCase();
+  if (fakePatterns.some(pattern => urlLower.includes(pattern))) {
+    return false;
+  }
+  
+  // Deve começar com http ou https
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    return false;
+  }
+  
+  return true;
+}
+```
+
+### 2. Validar se marca é compatível com modelo
+
+Para "Civic", apenas aceitar Honda. Criar mapeamento de modelos exclusivos:
+
+```typescript
+const EXCLUSIVE_MODELS: Record<string, string[]> = {
+  'civic': ['honda'],
+  'corolla': ['toyota'],
+  'gol': ['volkswagen'],
+  'onix': ['chevrolet'],
+  'polo': ['volkswagen'],
+  'hb20': ['hyundai'],
+  'renegade': ['jeep'],
+  'compass': ['jeep'],
+  'kicks': ['nissan'],
+  'tracker': ['chevrolet'],
+  'creta': ['hyundai'],
+  'hilux': ['toyota'],
+  's10': ['chevrolet'],
+  'ranger': ['ford'],
+  'amarok': ['volkswagen'],
+  'sentra': ['nissan'],
+  'city': ['honda'],
+  'fit': ['honda'],
+  'yaris': ['toyota'],
+  'etios': ['toyota'],
+};
+```
+
+### 3. Melhorar isValidVehicleListing
+
+```typescript
+function isValidVehicleListing(
+  listing: { 
+    title?: string; 
+    price?: string | number; 
+    year?: string | number;
+    directUrl?: string;
+    imageUrl?: string;
+  },
+  brand: string,
+  model: string
+): boolean {
+  if (!listing.title) return false;
+  
+  const title = listing.title.toLowerCase();
+  const modelLower = model.toLowerCase();
+  
+  // 1. Verificar URL válida (não fictícia)
+  if (!isValidUrl(listing.directUrl)) {
+    console.log(`Rejeitado: URL inválida - ${listing.directUrl}`);
+    return false;
+  }
+  
+  // 2. Verificar se contém o modelo buscado
+  if (!title.includes(modelLower)) {
+    return false;
+  }
+  
+  // 3. Verificar se a marca no título é compatível
+  const exclusiveBrands = EXCLUSIVE_MODELS[modelLower];
+  if (exclusiveBrands) {
+    const titleHasExclusiveBrand = exclusiveBrands.some(
+      b => title.includes(b)
+    );
+    const titleHasWrongBrand = [
+      'peugeot', 'renault', 'fiat', 'volkswagen', 'chevrolet', 
+      'ford', 'toyota', 'honda', 'hyundai', 'nissan', 'jeep', 'bmw'
+    ].filter(b => !exclusiveBrands.includes(b))
+     .some(b => title.includes(b));
     
-    // Atualiza status das plataformas baseado no progresso
-    updatePlatformStatuses();
-  }, 300);
+    if (titleHasWrongBrand && !titleHasExclusiveBrand) {
+      console.log(`Rejeitado: Marca incompatível - ${listing.title}`);
+      return false;
+    }
+  }
   
-  return () => clearInterval(interval);
-}, [isSearching]);
+  // 4. Validar preço e ano
+  const price = parsePrice(listing.price || '0');
+  if (price < 5000 || price > 2000000) return false;
+  
+  const year = parseYear(listing.year || '0');
+  const currentYear = new Date().getFullYear();
+  if (year < 1990 || year > currentYear + 1) return false;
+  
+  return true;
+}
 ```
 
-### 5. Visual Design
+### 4. Ajustar formato de resposta
 
-Seguindo a identidade visual do projeto:
-- Cor primária da barra: **Verde Esmeralda (#2ECC71)** para progresso
-- Background da barra: **Cinza escuro** (bg-muted)
-- Texto de percentual: **Branco/Foreground**
-- Ícones de status:
-  - ○ Pendente: Círculo vazio (text-muted-foreground)
-  - ⟳ Buscando: Loader animado (text-accent)
-  - ✓ Concluído: Check verde (text-green-500)
-  - ✗ Erro: X vermelho (text-red-500)
-
-### 6. Animações
-
-- Barra de progresso: `transition-all duration-300`
-- Ícone de loading: `animate-spin`
-- Fade-in nas mensagens: `animate-fade-in`
-- Pulse no ícone principal: `animate-pulse`
-
----
-
-## Integração com SearchVehicles.tsx
+Transformar os dados para o formato esperado pelo frontend:
 
 ```typescript
-// Antes
-{isLoading ? (
-  <LoadingState variant="search" message="..." />
-) : ...}
+// Ao final, antes de retornar
+const vehicles = uniqueListings.map(listing => {
+  // Extrair marca do título
+  const titleParts = listing.title.split(' ');
+  const brand = titleParts[0] || searchBrand || 'Desconhecida';
+  const modelName = titleParts.slice(1).join(' ') || model;
+  
+  return {
+    id: listing.id,
+    brand: brand,
+    model: modelName,
+    year: listing.year,
+    price: listing.price,
+    mileage: listing.mileage || null,
+    location: listing.location,
+    imageUrl: listing.imageUrl && listing.imageUrl !== '/placeholder.svg' 
+      ? listing.imageUrl 
+      : null,
+    score: listing.trustScore,
+    alerts: listing.analysis.riskFactors,
+    highlights: listing.analysis.positiveFactors,
+    sourceUrl: listing.directUrl !== '#' ? listing.directUrl : null,
+    sourcePlatform: listing.source,
+  };
+});
 
-// Depois
-{isLoading ? (
-  <SearchProgress isSearching={isLoading} />
-) : ...}
+return new Response(
+  JSON.stringify({
+    vehicles: vehicles,  // Frontend espera "vehicles"
+    metadata: { ... }
+  }),
+  { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+);
 ```
 
 ---
 
-## Benefícios da Implementação
+## Resultados Esperados
 
-| Aspecto | Antes | Depois |
-|---------|-------|--------|
-| Feedback visual | 3 dots pulsando | Barra com % + etapas |
-| Transparência | "Buscando..." genérico | Lista de plataformas com status |
-| Redução de ansiedade | Baixa | Alta (usuário sabe o que está acontecendo) |
-| Percepção de velocidade | Lenta (sem progresso) | Mais rápida (progresso visível) |
+| Antes | Depois |
+|-------|--------|
+| 40 anúncios (com fictícios) | Apenas anúncios reais |
+| "Peugeot Civic", "Fiat Civic" | Apenas "Honda Civic" |
+| URLs example.com | URLs reais das plataformas |
+| Muitos sem imagem | Apenas anúncios com dados válidos |
+| Dados não aparecem no card | Formato correto para VehicleData |
 
 ---
 
-## Próximos Passos
+## Resumo das Mudanças
 
-1. Criar componente `SearchProgress.tsx`
-2. Integrar no `SearchVehicles.tsx`
-3. Testar a experiência de loading
-4. Ajustar tempos de simulação se necessário
-
+1. **Adicionar** função `isValidUrl()` para detectar URLs fictícias
+2. **Adicionar** mapeamento `EXCLUSIVE_MODELS` para validar compatibilidade marca/modelo
+3. **Melhorar** `isValidVehicleListing()` com validações mais rigorosas
+4. **Transformar** resposta para formato `vehicles` esperado pelo frontend
+5. **Filtrar** listagens sem URL válida ou com marca incompatível
