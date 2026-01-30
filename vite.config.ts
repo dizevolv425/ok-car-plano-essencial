@@ -19,9 +19,12 @@ export default defineConfig(({ mode }) => ({
       // Force single React instance to avoid duplicate React errors
       react: path.resolve(__dirname, "./node_modules/react"),
       "react-dom": path.resolve(__dirname, "./node_modules/react-dom"),
+      "react/jsx-runtime": path.resolve(__dirname, "./node_modules/react/jsx-runtime"),
+      "react/jsx-dev-runtime": path.resolve(__dirname, "./node_modules/react/jsx-dev-runtime"),
     },
   },
   optimizeDeps: {
-    include: ["react", "react-dom", "react-markdown"],
+    include: ["react", "react-dom", "react-markdown", "react/jsx-runtime", "react/jsx-dev-runtime"],
+    force: true, // Force re-optimization to clear cache
   },
 }));
