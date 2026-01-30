@@ -1,188 +1,198 @@
 
-# Plano de Correção: Eliminar Veículos Fictícios
 
-## Diagnóstico Preciso
+# Plano de Correção: Extração Precisa de Anúncios Reais
 
-Os logs confirmam que veículos da Webmotors com dados fictícios estão passando pela validação:
+## Diagnóstico Definitivo
 
-| Campo | Valor | Por que passou? |
-|-------|-------|-----------------|
-| `sourceUrl` | `https://www.webmotors.com.br/carros/estoque/cronos?link3` | Contém "webmotors" - válido |
-| `imageUrl` | `https://example.com/image3.jpg` | Regex detecta `.jpg` - válido |
+### Problema Principal
+O Firecrawl está permitindo que o LLM **invente dados** quando não consegue extrair corretamente. Isso explica:
 
-### Problemas Específicos
+| Dado Fake | Evidência |
+|-----------|-----------|
+| `example.com/hb20-comfort-1-0.jpg` | Padrão de URL inventada pelo LLM |
+| "HB20 Comfort 1.0" sem imagem real | Título genérico fabricado |
+| URLs da OLX sem imagem real | LLM inventou títulos mas não conseguiu URLs |
 
-1. **URLs de página genéricas**: `?link1`, `?link2`, `?link3` são inventadas pelo LLM
-2. **Imagens example.com**: Passam porque têm extensão `.jpg`
-3. **Falta verificação cruzada**: Se a imagem é fake, o anúncio provavelmente também é
+### Problema Secundário
+O regex para OLX (`/vi/\d+/`) está errado - URLs reais terminam com `-1464221841` (ID numérico no final).
 
 ---
 
-## Correções Propostas
+## Solução Técnica
 
 ### Arquivo: `supabase/functions/search-vehicles/index.ts`
 
-### Correção 1: Melhorar `isValidUrl()` para detectar URLs genéricas
+### Correção 1: Adicionar Prompt Anti-Alucinação
 
-Adicionar padrões que detectem URLs fabricadas pelo LLM:
+O Firecrawl suporta instruções para NÃO inventar dados. Atualizar o prompt:
 
 ```typescript
-function isValidUrl(url: string | undefined): boolean {
-  if (!url || url === '#' || url === '') return false;
+// Linhas 289-302 - prompt atual
+prompt: `Extract all vehicle listings from this page...`
+
+// CORREÇÃO: Prompt explícito anti-alucinação
+prompt: `IMPORTANT: Only extract information that is ACTUALLY VISIBLE on the page. Do NOT invent or hallucinate any data.
+
+Extract ONLY real vehicle listings that have ALL of these visible on the page:
+- A vehicle photo (not icons, logos, or placeholders)
+- A price in Brazilian Real (R$)
+- A clickable link to the specific listing
+
+For each REAL listing visible on the page:
+- title: the exact vehicle title as shown
+- price: the exact price shown
+- mileage: kilometers if visible (leave empty if not shown)
+- year: the year if visible
+- location: city/state if visible
+- imageUrl: the ACTUAL image URL from the page (must be a real photo, not placeholder)
+- directUrl: the ACTUAL href link to this listing
+
+CRITICAL RULES:
+- If you cannot find a real image URL, return empty string for imageUrl
+- If you cannot find the real listing link, return empty string for directUrl
+- Do NOT use example.com, test.com, or any made-up URLs
+- Do NOT invent listings that don't exist on the page
+- Only extract listings for ${brand} ${model} vehicles`
+```
+
+### Correção 2: Exigir Imagem e URL Válidos
+
+Anúncios reais SEMPRE têm imagem e link. Se não tem, foi inventado:
+
+```typescript
+// Em isValidVehicleListing - após linha 390
+function isValidVehicleListing(
+  listing: { 
+    title?: string; 
+    price?: string | number; 
+    year?: string | number;
+    directUrl?: string;
+    imageUrl?: string;
+  },
+  brand: string,
+  model: string
+): boolean {
+  if (!listing.title) return false;
   
-  // URLs fictícias conhecidas geradas pelo LLM
-  const fakePatterns = [
-    'example.com',
-    'example.org',
-    'placeholder',
-    'lorem',
-    'test.com',
-    'fake',
-    'sample',
-    'listing1',
-    'listing2',
-    'listing3',
-    'dummy',
-    'mock',
-    // NOVOS padrões para URLs genéricas
-    '?link1',
-    '?link2', 
-    '?link3',
-    '?link4',
-    '?link5',
-    '/link1',
-    '/link2',
-    '/link3',
-  ];
-  
-  const urlLower = url.toLowerCase();
-  if (fakePatterns.some(pattern => urlLower.includes(pattern))) {
+  // NOVA REGRA: Anúncio real SEMPRE tem imagem
+  if (!listing.imageUrl || listing.imageUrl === '' || listing.imageUrl === 'undefined') {
+    console.log(`Rejeitado: Sem imagem - ${listing.title}`);
     return false;
   }
   
-  // Verificar se URL parece ser de anúncio específico
-  // URLs reais têm IDs numéricos ou slugs únicos
-  try {
-    const urlObj = new URL(url);
-    const pathname = urlObj.pathname;
-    const search = urlObj.search;
-    
-    // URLs genéricas de busca (sem ID de anúncio) são inválidas
-    // Ex: /carros/estoque/cronos sem parâmetros específicos
-    if (pathname.includes('/estoque/') && !search.includes('=')) {
-      // Webmotors precisa de parâmetros específicos
-      return false;
-    }
-    
-    // Para OLX, verificar se tem ID (/vi/NUMERO)
-    if (urlObj.hostname.includes('olx') && !pathname.match(/\/vi\/\d+/)) {
-      return false;
-    }
-    
-    // Verificar domínios válidos
-    const validDomains = ['icarros', 'webmotors', 'olx', 'mercadolivre', 'kavak', 'seminovos'];
-    return validDomains.some(d => urlObj.hostname.includes(d));
-  } catch {
+  // NOVA REGRA: Anúncio real SEMPRE tem URL de destino
+  if (!listing.directUrl || listing.directUrl === '' || listing.directUrl === 'undefined') {
+    console.log(`Rejeitado: Sem URL - ${listing.title}`);
+    return false;
+  }
+  
+  // ... resto das validações
+}
+```
+
+### Correção 3: Corrigir Regex da OLX
+
+```typescript
+// Linha 168 - ATUAL (incorreto)
+if (urlObj.hostname.includes('olx') && !pathname.match(/\/vi\/\d+/)) {
+
+// CORREÇÃO: ID numérico no final do pathname
+if (urlObj.hostname.includes('olx')) {
+  // URLs da OLX terminam com ID: .../nome-do-anuncio-1234567890
+  const hasNumericId = pathname.match(/-\d{6,}$/);
+  if (!hasNumericId) {
+    console.log(`URL OLX sem ID numérico: ${url}`);
     return false;
   }
 }
 ```
 
-### Correção 2: Validar imagem TAMBÉM com `isValidUrl` 
-
-A imagem também precisa vir de CDNs conhecidas, não de `example.com`:
+### Correção 4: Validar CDN de Imagem Antes de Aceitar
 
 ```typescript
 function isValidImageUrl(url: string | undefined): boolean {
-  if (!url) return false;
+  if (!url || url === '' || url === 'undefined') return false;
   if (url === '/placeholder.svg') return false;
   if (!url.startsWith('http')) return false;
   
   const urlLower = url.toLowerCase();
   
-  // Rejeitar placeholders e ícones
-  if (urlLower.includes('placeholder') || urlLower.includes('default') || urlLower.includes('icon')) {
-    return false;
-  }
-  
-  // Rejeitar domínios fake mesmo que tenham extensão de imagem
-  const fakeDomains = ['example.com', 'example.org', 'test.com', 'fake.com', 'placeholder.com'];
+  // Rejeitar domínios fake
+  const fakeDomains = ['example.com', 'example.org', 'test.com', 'placeholder.com', 'dummy.com', 'fake.com'];
   if (fakeDomains.some(d => urlLower.includes(d))) {
     return false;
   }
   
-  // Verificar se é CDN de imagem conhecida de marketplaces
+  // Rejeitar palavras-chave de placeholder
+  if (urlLower.includes('placeholder') || urlLower.includes('/default') || urlLower.includes('/icon')) {
+    return false;
+  }
+  
+  // Imagem DEVE vir de CDN de marketplace conhecida
   const validImageCDNs = [
-    'olxcdn', 'olx.com.br',
-    'webmotors', 
-    'mlstatic', // Mercado Livre
-    'icarros',
-    'kavak',
-    'seminovos',
-    'cloudinary',
-    'amazonaws',
-    'imgix'
+    'olxcdn.com',
+    'img.olx.com',
+    'webmotors.com.br',
+    'mlstatic.com',    // Mercado Livre
+    'http2.mlstatic',  // Mercado Livre CDN
+    'icarros.com',
+    'kavak.com',
+    'seminovos.com.br',
   ];
   
   const hasValidCDN = validImageCDNs.some(cdn => urlLower.includes(cdn));
-  
-  // Se não é de CDN conhecida, pelo menos deve ter extensão de imagem
-  const hasImageExtension = /\.(jpg|jpeg|png|webp|gif)/i.test(url);
-  
-  // Precisa ter CDN válida OU extensão válida (mas não example.com)
-  return hasValidCDN || (hasImageExtension && !fakeDomains.some(d => urlLower.includes(d)));
-}
-```
-
-### Correção 3: Adicionar validação de imagem em `isValidVehicleListing`
-
-Listagens sem imagem válida são mais propensas a serem fictícias:
-
-```typescript
-function isValidVehicleListing(...): boolean {
-  // ... validações existentes ...
-  
-  // 6. NOVA VALIDAÇÃO: Se a imagem parece fictícia, o anúncio provavelmente também é
-  if (listing.imageUrl) {
-    const imgLower = listing.imageUrl.toLowerCase();
-    const fakeImagePatterns = ['example.com', 'example.org', 'test.com', 'fake'];
-    if (fakeImagePatterns.some(p => imgLower.includes(p))) {
-      console.log(`Rejeitado: Imagem fictícia detectada - ${listing.title}`);
-      return false;
-    }
+  if (!hasValidCDN) {
+    console.log(`Imagem de CDN desconhecida: ${url}`);
+    return false;
   }
   
   return true;
 }
 ```
 
-### Correção 4: Filtrar novamente na transformação final
+---
 
-Mesmo que passe nas validações iniciais, filtrar na saída:
+## Fluxo de Validação Final
 
-```typescript
-// No mapeamento final de vehicles (linha 564-614)
-const vehicles = uniqueListings
-  .filter(listing => {
-    // Filtro final de segurança
-    const imgUrl = listing.imageUrl?.toLowerCase() || '';
-    const srcUrl = listing.directUrl?.toLowerCase() || '';
-    
-    // Rejeitar se imagem é de domínio fake
-    if (imgUrl.includes('example.com') || imgUrl.includes('test.com')) {
-      console.log(`Filtro final: Removendo ${listing.title} - imagem fictícia`);
-      return false;
-    }
-    
-    // Rejeitar URLs com padrões genéricos
-    if (srcUrl.includes('?link') || srcUrl.includes('/link')) {
-      console.log(`Filtro final: Removendo ${listing.title} - URL genérica`);
-      return false;
-    }
-    
-    return true;
-  })
-  .map(listing => { ... });
+```text
+┌─────────────────────────────────────────────┐
+│           Firecrawl Extração                │
+│  (com prompt anti-alucinação)               │
+└─────────────────┬───────────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────────┐
+│         Validação Básica                    │
+│  - Tem título? ✓                            │
+│  - Tem imagem? ✓ (obrigatório!)             │
+│  - Tem directUrl? ✓ (obrigatório!)          │
+└─────────────────┬───────────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────────┐
+│         Validação de Imagem                 │
+│  - É de CDN conhecida? ✓                    │
+│  - Não é example.com? ✓                     │
+└─────────────────┬───────────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────────┐
+│         Validação de URL                    │
+│  - É de domínio válido? ✓                   │
+│  - Tem ID de anúncio? ✓                     │
+│  - Não é padrão fake? ✓                     │
+└─────────────────┬───────────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────────┐
+│         Validação de Conteúdo               │
+│  - Contém modelo buscado? ✓                 │
+│  - Preço válido? ✓                          │
+│  - Ano válido? ✓                            │
+└─────────────────┬───────────────────────────┘
+                  │
+                  ▼
+             ✅ ACEITO
 ```
 
 ---
@@ -191,10 +201,10 @@ const vehicles = uniqueListings
 
 | Arquivo | Mudança |
 |---------|---------|
-| `supabase/functions/search-vehicles/index.ts` | Melhorar `isValidUrl` para detectar `?link1`, `?link2` |
-| `supabase/functions/search-vehicles/index.ts` | Adicionar `isValidImageUrl` para rejeitar `example.com` |
-| `supabase/functions/search-vehicles/index.ts` | Validar imagem em `isValidVehicleListing` |
-| `supabase/functions/search-vehicles/index.ts` | Filtro de segurança final antes de retornar |
+| `search-vehicles/index.ts` | Prompt anti-alucinação explícito |
+| `search-vehicles/index.ts` | Exigir imagem E URL como obrigatórios |
+| `search-vehicles/index.ts` | Corrigir regex OLX: `-\d{6,}$` |
+| `search-vehicles/index.ts` | Validar CDN de imagem conhecida |
 
 ---
 
@@ -202,7 +212,10 @@ const vehicles = uniqueListings
 
 | Antes | Depois |
 |-------|--------|
-| 3 veículos Webmotors fictícios | 0 veículos fictícios |
-| `example.com/image.jpg` aceito | Rejeitado na validação |
-| URLs `?link1` aceitas | Rejeitadas como genéricas |
-| 19 resultados (com lixo) | Apenas resultados reais |
+| Anúncios sem imagem real | Rejeitados automaticamente |
+| URLs `example.com` | Impossível (sem imagem = sem anúncio) |
+| OLX: 0/11 aceitos | OLX: 8-10/11 aceitos (reais) |
+| 5 veículos (com lixo) | 10-15 veículos reais |
+
+A mudança principal é tratar **imagem válida como requisito obrigatório** - anúncios de marketplaces SEMPRE têm foto. Se não tem foto de CDN conhecida, não é anúncio real.
+
