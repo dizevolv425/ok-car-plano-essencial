@@ -164,11 +164,11 @@ function isValidUrl(url: string | undefined): boolean {
       return false;
     }
     
-    // OLX: precisa ter ID do anúncio (/vi/NUMERO)
-    if (urlObj.hostname.includes('olx') && !pathname.match(/\/vi\/\d+/)) {
-      // Permitir URLs de busca da OLX
-      if (!search.includes('q=')) {
-        console.log(`URL OLX sem ID rejeitada: ${url}`);
+    // OLX: URLs terminam com ID numérico: .../nome-do-anuncio-1234567890
+    if (urlObj.hostname.includes('olx')) {
+      const hasNumericId = pathname.match(/-\d{6,}$/);
+      if (!hasNumericId && !search.includes('q=')) {
+        console.log(`URL OLX sem ID numérico rejeitada: ${url}`);
         return false;
       }
     }
@@ -180,43 +180,49 @@ function isValidUrl(url: string | undefined): boolean {
 }
 
 function isValidImageUrl(url: string | undefined): boolean {
-  if (!url) return false;
+  if (!url || url === '' || url === 'undefined') return false;
   if (url === '/placeholder.svg') return false;
   if (!url.startsWith('http')) return false;
   
   const urlLower = url.toLowerCase();
   
-  // Rejeitar placeholders e ícones
-  if (urlLower.includes('placeholder') || urlLower.includes('default') || urlLower.includes('icon')) {
-    return false;
-  }
-  
-  // Rejeitar domínios fake mesmo que tenham extensão de imagem
-  const fakeDomains = ['example.com', 'example.org', 'test.com', 'fake.com', 'placeholder.com', 'dummy.com'];
+  // Rejeitar domínios fake
+  const fakeDomains = ['example.com', 'example.org', 'test.com', 'placeholder.com', 'dummy.com', 'fake.com', 'sample.com'];
   if (fakeDomains.some(d => urlLower.includes(d))) {
     console.log(`Imagem de domínio fake rejeitada: ${url}`);
     return false;
   }
   
-  // Verificar se é CDN de imagem conhecida de marketplaces
+  // Rejeitar palavras-chave de placeholder
+  if (urlLower.includes('placeholder') || urlLower.includes('/default') || urlLower.includes('/icon') || urlLower.includes('/logo')) {
+    console.log(`Imagem placeholder/icon rejeitada: ${url}`);
+    return false;
+  }
+  
+  // Imagem DEVE vir de CDN de marketplace conhecida
   const validImageCDNs = [
-    'olxcdn', 'olx.com.br',
-    'webmotors', 
-    'mlstatic', // Mercado Livre
-    'icarros',
-    'kavak',
-    'seminovos',
-    'cloudinary',
-    'amazonaws',
-    'imgix'
+    'olxcdn.com',
+    'img.olx.com',
+    'olx.com.br',
+    'webmotors.com.br',
+    'mlstatic.com',    // Mercado Livre
+    'http2.mlstatic',  // Mercado Livre CDN
+    'icarros.com',
+    'kavak.com',
+    'seminovos.com.br',
+    'mobiauto.com.br',
+    'cloudinary.com',
+    'amazonaws.com',
+    'imgix.net',
   ];
   
   const hasValidCDN = validImageCDNs.some(cdn => urlLower.includes(cdn));
+  if (!hasValidCDN) {
+    console.log(`Imagem de CDN desconhecida rejeitada: ${url}`);
+    return false;
+  }
   
-  // Se não é de CDN conhecida, pelo menos deve ter extensão de imagem válida
-  const hasImageExtension = /\.(jpg|jpeg|png|webp|gif)/i.test(url);
-  
-  return hasValidCDN || hasImageExtension;
+  return true;
 }
 
 function buildPlatformUrl(platform: string, brand: string, model: string): string {
@@ -286,20 +292,29 @@ async function scrapeFromPlatform(
                 },
               },
             },
-            prompt: `Extract all vehicle listings from this page. For each listing extract:
-- title: the complete vehicle name (brand + model + version)
-- price: the price as shown (e.g., "R$ 89.900" or "89900")
-- mileage: kilometers driven (e.g., "45.000 km")
-- year: vehicle year (e.g., "2020" or "2019/2020")
-- location: city/region (e.g., "São Paulo - SP")
-- imageUrl: the MAIN vehicle photo URL (must start with https:// and be a real image URL, not a placeholder or icon)
-- directUrl: the full URL link to this specific listing page
+            prompt: `IMPORTANT: Only extract information that is ACTUALLY VISIBLE on the page. Do NOT invent or hallucinate any data.
 
-IMPORTANT:
-- Only extract REAL listings visible on the page
-- imageUrl must be the actual vehicle photo, not site logos or icons
-- directUrl must be the real link to the listing, not example.com
-- Focus on ${brand} ${model} vehicles`,
+Extract ONLY real vehicle listings that have ALL of these visible on the page:
+- A vehicle photo (not icons, logos, or placeholders)
+- A price in Brazilian Real (R$)
+- A clickable link to the specific listing
+
+For each REAL listing visible on the page:
+- title: the exact vehicle title as shown (brand + model + version)
+- price: the exact price shown (e.g., "R$ 89.900" or "89900")
+- mileage: kilometers if visible (e.g., "45.000 km") - leave empty if not shown
+- year: the year if visible (e.g., "2020" or "2019/2020")
+- location: city/state if visible (e.g., "São Paulo - SP")
+- imageUrl: the ACTUAL image URL from the page - must be a real vehicle photo starting with https://, NOT a placeholder, icon, or logo
+- directUrl: the ACTUAL href link to this specific listing page
+
+CRITICAL RULES:
+- If you cannot find a real image URL, return empty string "" for imageUrl
+- If you cannot find the real listing link, return empty string "" for directUrl
+- Do NOT use example.com, test.com, placeholder.com or any made-up URLs
+- Do NOT invent listings that don't exist on the page
+- Do NOT hallucinate or fabricate any data
+- Only extract listings for ${brand} ${model} vehicles`,
           },
           timeout: 45000,
           waitFor: 3000,
@@ -393,7 +408,24 @@ function isValidVehicleListing(
   const title = listing.title.toLowerCase();
   const modelLower = model.toLowerCase();
   
-  // 1. Verificar URL válida (não fictícia) - CRÍTICO
+  // 1. NOVA REGRA: Anúncio real SEMPRE tem imagem de CDN válida
+  if (!listing.imageUrl || listing.imageUrl === '' || listing.imageUrl === 'undefined') {
+    console.log(`Rejeitado: Sem imagem - ${listing.title}`);
+    return false;
+  }
+  
+  if (!isValidImageUrl(listing.imageUrl)) {
+    console.log(`Rejeitado: Imagem inválida/fictícia - ${listing.title} (${listing.imageUrl})`);
+    return false;
+  }
+  
+  // 2. NOVA REGRA: Anúncio real SEMPRE tem URL de destino
+  if (!listing.directUrl || listing.directUrl === '' || listing.directUrl === 'undefined') {
+    console.log(`Rejeitado: Sem URL - ${listing.title}`);
+    return false;
+  }
+  
+  // 3. Verificar URL válida (não fictícia) - CRÍTICO
   if (!isValidUrl(listing.directUrl)) {
     console.log(`Rejeitado: URL inválida - ${listing.directUrl}`);
     return false;
@@ -436,14 +468,7 @@ function isValidVehicleListing(
     return false;
   }
   
-  // 6. NOVA VALIDAÇÃO: Se a imagem parece fictícia, o anúncio provavelmente também é
-  if (listing.imageUrl) {
-    if (!isValidImageUrl(listing.imageUrl)) {
-      console.log(`Rejeitado: Imagem fictícia detectada - ${listing.title}`);
-      return false;
-    }
-  }
-  
+  // Validação de imagem já feita no início da função
   return true;
 }
 
