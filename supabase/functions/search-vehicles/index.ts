@@ -120,11 +120,21 @@ function isValidUrl(url: string | undefined): boolean {
     'listing2',
     'listing3',
     'dummy',
-    'mock'
+    'mock',
+    // Padrões genéricos criados pelo LLM
+    '?link1',
+    '?link2', 
+    '?link3',
+    '?link4',
+    '?link5',
+    '/link1',
+    '/link2',
+    '/link3',
   ];
   
   const urlLower = url.toLowerCase();
   if (fakePatterns.some(pattern => urlLower.includes(pattern))) {
+    console.log(`URL rejeitada por padrão fake: ${url}`);
     return false;
   }
   
@@ -133,17 +143,80 @@ function isValidUrl(url: string | undefined): boolean {
     return false;
   }
   
-  // Deve conter um domínio válido (pelo menos um ponto)
+  // Verificar estrutura da URL
   try {
     const urlObj = new URL(url);
+    const pathname = urlObj.pathname;
+    const search = urlObj.search;
+    
     if (!urlObj.hostname.includes('.')) return false;
+    
     // Verificar se é um domínio brasileiro real
     const validDomains = ['icarros', 'webmotors', 'olx', 'mercadolivre', 'kavak', 'seminovos', 'mobiauto', 'carros'];
     const hasValidDomain = validDomains.some(d => urlObj.hostname.includes(d));
-    return hasValidDomain;
+    
+    if (!hasValidDomain) return false;
+    
+    // Validações específicas por plataforma
+    // Webmotors: URLs genéricas de estoque sem parâmetros específicos são inválidas
+    if (urlObj.hostname.includes('webmotors') && pathname.includes('/estoque/') && !search.includes('=')) {
+      console.log(`URL Webmotors genérica rejeitada: ${url}`);
+      return false;
+    }
+    
+    // OLX: precisa ter ID do anúncio (/vi/NUMERO)
+    if (urlObj.hostname.includes('olx') && !pathname.match(/\/vi\/\d+/)) {
+      // Permitir URLs de busca da OLX
+      if (!search.includes('q=')) {
+        console.log(`URL OLX sem ID rejeitada: ${url}`);
+        return false;
+      }
+    }
+    
+    return true;
   } catch {
     return false;
   }
+}
+
+function isValidImageUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  if (url === '/placeholder.svg') return false;
+  if (!url.startsWith('http')) return false;
+  
+  const urlLower = url.toLowerCase();
+  
+  // Rejeitar placeholders e ícones
+  if (urlLower.includes('placeholder') || urlLower.includes('default') || urlLower.includes('icon')) {
+    return false;
+  }
+  
+  // Rejeitar domínios fake mesmo que tenham extensão de imagem
+  const fakeDomains = ['example.com', 'example.org', 'test.com', 'fake.com', 'placeholder.com', 'dummy.com'];
+  if (fakeDomains.some(d => urlLower.includes(d))) {
+    console.log(`Imagem de domínio fake rejeitada: ${url}`);
+    return false;
+  }
+  
+  // Verificar se é CDN de imagem conhecida de marketplaces
+  const validImageCDNs = [
+    'olxcdn', 'olx.com.br',
+    'webmotors', 
+    'mlstatic', // Mercado Livre
+    'icarros',
+    'kavak',
+    'seminovos',
+    'cloudinary',
+    'amazonaws',
+    'imgix'
+  ];
+  
+  const hasValidCDN = validImageCDNs.some(cdn => urlLower.includes(cdn));
+  
+  // Se não é de CDN conhecida, pelo menos deve ter extensão de imagem válida
+  const hasImageExtension = /\.(jpg|jpeg|png|webp|gif)/i.test(url);
+  
+  return hasValidCDN || hasImageExtension;
 }
 
 function buildPlatformUrl(platform: string, brand: string, model: string): string {
@@ -363,6 +436,14 @@ function isValidVehicleListing(
     return false;
   }
   
+  // 6. NOVA VALIDAÇÃO: Se a imagem parece fictícia, o anúncio provavelmente também é
+  if (listing.imageUrl) {
+    if (!isValidImageUrl(listing.imageUrl)) {
+      console.log(`Rejeitado: Imagem fictícia detectada - ${listing.title}`);
+      return false;
+    }
+  }
+  
   return true;
 }
 
@@ -561,57 +642,57 @@ Deno.serve(async (req) => {
     console.log(`Total unique listings: ${uniqueListings.length}`);
 
     // Transformar para o formato esperado pelo frontend (VehicleData)
-    const vehicles = uniqueListings.map(listing => {
-      // Extrair marca do título
-      const titleLower = listing.title.toLowerCase();
-      let detectedBrand = searchBrand || '';
-      
-      // Tentar detectar a marca correta do título
-      for (const b of ALL_BRANDS) {
-        if (titleLower.includes(b)) {
-          detectedBrand = b.charAt(0).toUpperCase() + b.slice(1);
-          break;
+    // Com filtro de segurança final
+    const vehicles = uniqueListings
+      .filter(listing => {
+        // Filtro final de segurança - dupla verificação
+        const imgUrl = listing.imageUrl?.toLowerCase() || '';
+        const srcUrl = listing.directUrl?.toLowerCase() || '';
+        
+        // Rejeitar se imagem é de domínio fake
+        if (imgUrl.includes('example.com') || imgUrl.includes('test.com') || imgUrl.includes('fake')) {
+          console.log(`Filtro final: Removendo ${listing.title} - imagem fictícia`);
+          return false;
         }
-      }
-      
-      return {
-        id: listing.id,
-        title: listing.title, // ORIGINAL TITLE from listing
-        brand: detectedBrand,
-        model: model,
-        year: listing.year,
-        price: listing.price,
-        mileage: listing.mileage || null,
-        location: listing.location,
-        imageUrl: (() => {
-          const img = listing.imageUrl;
-          if (!img) return null;
-          if (img === '/placeholder.svg') return null;
-          if (!img.startsWith('http')) return null;
-          
-          // Verificar se parece ser uma imagem real
-          const imgLower = img.toLowerCase();
-          if (imgLower.includes('placeholder') || imgLower.includes('default') || imgLower.includes('icon')) {
-            return null;
+        
+        // Rejeitar URLs com padrões genéricos
+        if (srcUrl.includes('?link') || srcUrl.includes('/link1') || srcUrl.includes('/link2') || srcUrl.includes('/link3')) {
+          console.log(`Filtro final: Removendo ${listing.title} - URL genérica`);
+          return false;
+        }
+        
+        return true;
+      })
+      .map(listing => {
+        // Extrair marca do título
+        const titleLower = listing.title.toLowerCase();
+        let detectedBrand = searchBrand || '';
+        
+        // Tentar detectar a marca correta do título
+        for (const b of ALL_BRANDS) {
+          if (titleLower.includes(b)) {
+            detectedBrand = b.charAt(0).toUpperCase() + b.slice(1);
+            break;
           }
-          
-          // Verificar extensões comuns de imagem ou URLs de CDN
-          const isImageUrl = /\.(jpg|jpeg|png|webp|gif)/i.test(img) || 
-                             img.includes('cloudinary') ||
-                             img.includes('imgix') ||
-                             img.includes('amazonaws') ||
-                             img.includes('mlstatic') || // Mercado Livre
-                             img.includes('olxcdn') ||
-                             img.includes('webmotors');
-          return isImageUrl ? img : null;
-        })(),
-        score: listing.trustScore,
-        alerts: listing.analysis.riskFactors,
-        highlights: listing.analysis.positiveFactors,
-        sourceUrl: listing.directUrl,
-        sourcePlatform: listing.source,
-      };
-    });
+        }
+        
+        return {
+          id: listing.id,
+          title: listing.title, // ORIGINAL TITLE from listing
+          brand: detectedBrand,
+          model: model,
+          year: listing.year,
+          price: listing.price,
+          mileage: listing.mileage || null,
+          location: listing.location,
+          imageUrl: isValidImageUrl(listing.imageUrl) ? listing.imageUrl : null,
+          score: listing.trustScore,
+          alerts: listing.analysis.riskFactors,
+          highlights: listing.analysis.positiveFactors,
+          sourceUrl: listing.directUrl,
+          sourcePlatform: listing.source,
+        };
+      });
 
     console.log(`Total unique vehicles: ${vehicles.length}`);
 
