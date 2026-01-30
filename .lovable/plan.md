@@ -1,136 +1,31 @@
 
-# Melhorias na Busca Veicular: Fotos Reais + IA Conversacional
+# Integração com Firecrawl para Web Scraping de Anúncios Veiculares
 
-## Visão Geral
+## Problema Identificado
 
-Duas melhorias principais na página de busca de veículos:
-1. **Fotos reais dos anúncios** com link direto para o anúncio original
-2. **Chat com IA** para perguntas e sugestões proativas sobre o veículo
+A API do Perplexity (modelo Sonar) é uma IA de busca textual que **não consegue**:
+- Extrair URLs reais de imagens dos anúncios
+- Acessar páginas individuais para obter dados estruturados
+- Retornar URLs diretas para anúncios específicos
 
----
+Como resultado, os campos `imageUrl` e `sourceUrl` retornam `null` ou URLs genéricas.
 
-## Parte 1: Fotos Reais e Link para Anúncio Original
+## Solução: Integrar Firecrawl para Web Scraping
 
-### Mudanças no Backend (Edge Function)
+O Firecrawl é um serviço de web scraping disponível como conector que permite extrair dados estruturados das páginas reais de anúncios.
 
-**Arquivo**: `supabase/functions/search-vehicles/index.ts`
-
-O prompt enviado ao Perplexity será atualizado para:
-- Solicitar explicitamente a URL da imagem principal do anúncio
-- Garantir retorno do `sourceUrl` (link do anúncio original)
-- Incluir campo `sourcePlatform` (OLX, Webmotors, iCarros, etc.)
-
-```
-Mudanças no schema JSON retornado:
-{
-  "imageUrl": "URL real da foto do anúncio",
-  "sourceUrl": "URL do anúncio original na plataforma",
-  "sourcePlatform": "OLX | Webmotors | iCarros | ..."
-}
-```
-
-### Mudanças no Frontend
-
-**Arquivo**: `src/components/VehicleCard.tsx`
-
-- Exibir imagem real do veículo (já suportado, apenas precisa receber URL válida)
-- Tornar a imagem clicável para abrir o anúncio original
-- Adicionar badge indicando a plataforma de origem (OLX, Webmotors)
-- Manter fallback visual (emoji de carro) quando não houver imagem
-
----
-
-## Parte 2: Chat com IA Conversacional
-
-### Novo Componente de Chat
-
-**Novo arquivo**: `src/components/VehicleAIChat.tsx`
-
-Widget de chat flutuante ou integrado ao lado dos resultados que permite:
-- **Perguntas do usuário** sobre os veículos encontrados
-- **Sugestões proativas da IA** com informações relevantes
-
-### Funcionalidades do Chat
-
-| Tipo | Descrição |
-|------|-----------|
-| Problemas comuns | "O Honda Civic 2018 tem problemas conhecidos de suspensão..." |
-| Custo de manutenção | "A manutenção média anual do Corolla é R$ 2.500..." |
-| Custo de seguro | "Seguro estimado para seu perfil: R$ 200-350/mês" |
-| Comparação rápida | "Entre os 3 que você selecionou, o Civic tem menor custo..." |
-| Alertas específicos | "Atenção: o segundo anúncio tem preço 15% abaixo do mercado" |
-
-### Nova Edge Function
-
-**Novo arquivo**: `supabase/functions/vehicle-ai-chat/index.ts`
-
-Endpoint para:
-- Receber pergunta do usuário + contexto dos veículos encontrados
-- Consultar Perplexity com prompt especializado em consultoria automotiva
-- Retornar resposta + sugestões adicionais relevantes
-
-### Integração na Página de Busca
-
-**Arquivo**: `src/pages/SearchVehicles.tsx`
-
-- Adicionar painel lateral ou bottom sheet com o chat
-- Passar contexto dos veículos encontrados para a IA
-- Mostrar sugestões iniciais quando houver resultados
-- Permitir perguntas livres do usuário
-
----
-
-## Estrutura de Dados Atualizada
-
-### VehicleData (atualizado)
-
-```typescript
-interface VehicleData {
-  id: string;
-  brand: string;
-  model: string;
-  year: number;
-  price: number;
-  mileage: number;
-  location: string;
-  imageUrl?: string;         // URL da foto real
-  score: number;
-  alerts: string[];
-  highlights: string[];
-  sourceUrl?: string;        // Link do anúncio original
-  sourcePlatform?: string;   // Plataforma de origem
-}
-```
-
-### Novo tipo para Chat
-
-```typescript
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
-}
-
-interface AISuggestion {
-  title: string;
-  description: string;
-  type: 'warning' | 'info' | 'tip';
-}
-```
-
----
-
-## Fluxo de Uso
+### Fluxo de Busca Atualizado
 
 ```text
-1. Usuário faz busca → Resultados aparecem com fotos reais
-                     ↓
-2. Card mostra imagem clicável → Abre anúncio original em nova aba
-                     ↓
-3. IA analisa resultados → Mostra sugestões proativas no chat
-                     ↓
-4. Usuário faz pergunta → IA responde com contexto dos veículos
+1. Usuário faz busca com filtros
+          ↓
+2. Edge Function usa Perplexity para identificar anúncios relevantes
+          ↓
+3. Para cada anúncio, Firecrawl faz scraping da página real
+          ↓
+4. Extrai: imagem principal, preço, km, localização, URL direta
+          ↓
+5. Retorna dados completos para o frontend
 ```
 
 ---
@@ -139,38 +34,136 @@ interface AISuggestion {
 
 | Arquivo | Ação |
 |---------|------|
-| `supabase/functions/search-vehicles/index.ts` | Modificar prompt para incluir URLs de imagem |
-| `supabase/functions/vehicle-ai-chat/index.ts` | Criar nova Edge Function |
-| `src/components/VehicleCard.tsx` | Adicionar clique na imagem + badge de plataforma |
-| `src/components/VehicleAIChat.tsx` | Criar componente de chat |
-| `src/pages/SearchVehicles.tsx` | Integrar chat e sugestões |
-| `src/lib/api/vehicle-chat.ts` | Funções de API para o chat |
+| `supabase/functions/search-vehicles/index.ts` | Integrar Firecrawl após busca Perplexity |
+| `src/components/VehicleCard.tsx` | Tratar melhor ausência de imagem |
 
 ---
 
-## Seção Técnica
+## Implementação Técnica
 
-### Prompt otimizado para Perplexity (busca com imagens)
+### 1. Conectar Firecrawl
 
-O novo prompt solicitará:
-- Buscar anúncios com imagens disponíveis
-- Extrair URL da primeira imagem do anúncio
-- Garantir que sourceUrl seja a URL real do anúncio
+Primeiro passo: conectar o serviço Firecrawl ao projeto para disponibilizar a chave de API.
 
-### Prompt para Chat IA
+### 2. Atualizar Edge Function search-vehicles
 
-O chat receberá contexto:
-- Lista de veículos encontrados
-- Histórico da conversa
-- Pergunta do usuário
+**Mudanças principais:**
 
-Responderá com:
-- Resposta direta à pergunta
-- Sugestões adicionais relevantes
-- Alertas de risco quando aplicável
+```
+A) Obter URLs de listagem via Perplexity
+   - Manter busca atual que retorna URLs de páginas de listagem
 
-### Tratamento de Erros
+B) Para cada URL retornada, fazer scraping com Firecrawl
+   - Usar formato 'json' com schema para extrair dados estruturados
+   - Extrair: imageUrl, price, mileage, location, directUrl
 
-- Fallback para placeholder quando imagem não carregar
-- Timeout de 30s para respostas do chat
-- Cache local de sugestões já geradas
+C) Schema de extração Firecrawl:
+   {
+     "imageUrl": "URL da primeira imagem do anúncio",
+     "price": "Preço do veículo",
+     "mileage": "Quilometragem",
+     "location": "Cidade/Estado",
+     "directUrl": "URL canônica do anúncio"
+   }
+```
+
+### 3. Otimizações
+
+```
+- Limitar scraping a 6 anúncios por busca (evitar lentidão)
+- Executar scraping em paralelo (Promise.all)
+- Cache de resultados (opcional, fase futura)
+- Fallback para dados do Perplexity se scraping falhar
+```
+
+### 4. Melhorar VehicleCard
+
+```
+- Adicionar estado de loading para imagem
+- Melhorar placeholder quando imagem não carrega
+- Mostrar origem da imagem (quando disponível)
+```
+
+---
+
+## Exemplos de URLs a Extrair
+
+| Plataforma | Formato URL Esperado |
+|------------|---------------------|
+| iCarros | `https://www.icarros.com.br/comprar/cidade-uf/marca/modelo/ano/dXXXXXXXX` |
+| OLX | `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/...` |
+| Webmotors | `https://www.webmotors.com.br/comprar/marca/modelo/...` |
+| Kavak | `https://www.kavak.com/br/comprar-auto/...` |
+
+---
+
+## Código da Edge Function Atualizada
+
+```typescript
+// Estrutura geral
+1. Receber parâmetros de busca
+2. Buscar com Perplexity → obter lista de URLs de anúncios
+3. Para cada URL:
+   - Chamar Firecrawl scrape com schema JSON
+   - Extrair imageUrl, preço, km, localização
+4. Combinar dados e retornar
+```
+
+### Schema Firecrawl para Extração
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "imageUrl": {
+      "type": "string",
+      "description": "URL da imagem principal do veículo"
+    },
+    "price": {
+      "type": "number",
+      "description": "Preço em reais"
+    },
+    "mileage": {
+      "type": "number",
+      "description": "Quilometragem em km"
+    },
+    "location": {
+      "type": "string",
+      "description": "Cidade e estado"
+    },
+    "title": {
+      "type": "string",
+      "description": "Título do anúncio"
+    }
+  }
+}
+```
+
+---
+
+## Tratamento de Erros
+
+| Cenário | Ação |
+|---------|------|
+| Firecrawl não configurado | Usar apenas dados do Perplexity |
+| Scraping falha para uma URL | Manter dados parciais do Perplexity |
+| Imagem não encontrada | Mostrar placeholder estilizado |
+| URL não encontrada | Ocultar botão de link externo |
+
+---
+
+## Limitações e Considerações
+
+- **Tempo de resposta**: Scraping adiciona latência (~2-5s por página)
+- **Rate limits**: Firecrawl tem limites de requisições
+- **Custo**: Cada scrape consome créditos do Firecrawl
+- **Disponibilidade**: Sites podem bloquear scraping (raro com Firecrawl)
+
+---
+
+## Próximos Passos
+
+1. **Conectar Firecrawl** ao projeto
+2. **Criar edge function auxiliar** para scraping individual
+3. **Atualizar search-vehicles** para usar Firecrawl
+4. **Testar busca completa** com imagens reais
