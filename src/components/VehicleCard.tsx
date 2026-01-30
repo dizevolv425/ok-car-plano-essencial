@@ -3,7 +3,9 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { RiskGauge } from "@/components/RiskGauge";
-import { MapPin, Gauge, Calendar, DollarSign, ExternalLink } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { MapPin, Gauge, Calendar, ExternalLink } from "lucide-react";
+import { useState } from "react";
 
 export interface VehicleData {
   id: string;
@@ -18,6 +20,7 @@ export interface VehicleData {
   alerts: string[];
   highlights: string[];
   sourceUrl?: string;
+  sourcePlatform?: string;
 }
 
 interface VehicleCardProps {
@@ -47,6 +50,31 @@ export function VehicleCard({
   isSelected,
   className,
 }: VehicleCardProps) {
+  const [imageError, setImageError] = useState(false);
+
+  const handleImageClick = () => {
+    if (vehicle.sourceUrl) {
+      window.open(vehicle.sourceUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
+  const getPlatformColor = (platform?: string) => {
+    switch (platform?.toLowerCase()) {
+      case "olx":
+        return "bg-purple-500/10 text-purple-600 border-purple-500/30";
+      case "webmotors":
+        return "bg-orange-500/10 text-orange-600 border-orange-500/30";
+      case "icarros":
+        return "bg-blue-500/10 text-blue-600 border-blue-500/30";
+      case "kavak":
+        return "bg-teal-500/10 text-teal-600 border-teal-500/30";
+      case "mercado livre":
+        return "bg-yellow-500/10 text-yellow-700 border-yellow-500/30";
+      default:
+        return "bg-muted text-muted-foreground border-muted-foreground/30";
+    }
+  };
+
   return (
     <Card
       className={cn(
@@ -57,15 +85,38 @@ export function VehicleCard({
     >
       {/* Image section */}
       <div className="relative aspect-video bg-muted overflow-hidden">
-        {vehicle.imageUrl ? (
+        {vehicle.imageUrl && !imageError ? (
           <img
             src={vehicle.imageUrl}
             alt={`${vehicle.brand} ${vehicle.model} ${vehicle.year}`}
-            className="w-full h-full object-cover"
+            className={cn(
+              "w-full h-full object-cover transition-transform duration-200",
+              vehicle.sourceUrl && "cursor-pointer hover:scale-105"
+            )}
+            onClick={handleImageClick}
+            onError={() => setImageError(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+          <div 
+            className={cn(
+              "w-full h-full flex items-center justify-center text-muted-foreground",
+              vehicle.sourceUrl && "cursor-pointer hover:bg-muted/80"
+            )}
+            onClick={handleImageClick}
+          >
             <span className="text-4xl">🚗</span>
+          </div>
+        )}
+        
+        {/* Platform badge */}
+        {vehicle.sourcePlatform && (
+          <div className="absolute top-3 left-3">
+            <Badge 
+              variant="outline" 
+              className={cn("text-xs font-medium", getPlatformColor(vehicle.sourcePlatform))}
+            >
+              {vehicle.sourcePlatform}
+            </Badge>
           </div>
         )}
         
@@ -73,6 +124,16 @@ export function VehicleCard({
         <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg p-2">
           <RiskGauge score={vehicle.score} size="sm" showLabel={false} />
         </div>
+
+        {/* Click to view hint */}
+        {vehicle.sourceUrl && (
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2 opacity-0 hover:opacity-100 transition-opacity">
+            <span className="text-white text-xs flex items-center gap-1 justify-center">
+              <ExternalLink className="w-3 h-3" />
+              Clique para ver anúncio original
+            </span>
+          </div>
+        )}
       </div>
 
       <CardHeader className="pb-2">

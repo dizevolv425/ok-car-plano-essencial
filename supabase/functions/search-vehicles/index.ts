@@ -51,12 +51,17 @@ serve(async (req) => {
           {
             role: "system",
             content: `Você é um assistente especializado em buscar e analisar anúncios de carros usados no Brasil. 
-Sua tarefa é encontrar anúncios reais de carros usados nas principais plataformas (OLX, Webmotors, iCarros, etc.) e retornar informações estruturadas.
+Sua tarefa é encontrar anúncios REAIS de carros usados nas principais plataformas (OLX, Webmotors, iCarros, Kavak, etc.) e retornar informações estruturadas.
+
+IMPORTANTE - Para cada anúncio você DEVE:
+1. Fornecer a URL REAL e COMPLETA da imagem principal do anúncio (imageUrl)
+2. Fornecer a URL REAL e COMPLETA do anúncio original (sourceUrl)
+3. Identificar a plataforma de origem (sourcePlatform): "OLX", "Webmotors", "iCarros", "Kavak", "Mercado Livre", etc.
 
 Para cada anúncio encontrado, avalie:
-1. Score de confiança (0-10) baseado em: clareza do anúncio, fotos disponíveis, histórico do vendedor, coerência de preço
-2. Alertas de risco: preço muito abaixo do mercado, pouca informação, vendedor novo, etc.
-3. Destaques positivos: único dono, baixa km, manutenção em dia, etc.
+- Score de confiança (0-10) baseado em: clareza do anúncio, fotos disponíveis, histórico do vendedor, coerência de preço
+- Alertas de risco: preço muito abaixo do mercado, pouca informação, vendedor novo, etc.
+- Destaques positivos: único dono, baixa km, manutenção em dia, etc.
 
 SEMPRE retorne um JSON válido no formato especificado, mesmo que encontre poucos resultados.`,
           },
@@ -75,19 +80,25 @@ Retorne APENAS um JSON válido no seguinte formato, sem texto adicional:
       "price": 85000,
       "mileage": 45000,
       "location": "Cidade, Estado",
-      "imageUrl": null,
+      "imageUrl": "https://url-real-da-foto-do-anuncio.jpg",
       "score": 7.5,
       "alerts": ["Alerta 1", "Alerta 2"],
       "highlights": ["Destaque 1", "Destaque 2"],
-      "sourceUrl": "url do anúncio original"
+      "sourceUrl": "https://url-completa-do-anuncio-original",
+      "sourcePlatform": "OLX"
     }
   ]
 }
 
-Encontre até 6 anúncios que correspondam aos critérios.`,
+IMPORTANTE:
+- imageUrl deve ser a URL REAL da foto principal do anúncio (não invente URLs)
+- sourceUrl deve ser a URL REAL do anúncio na plataforma original
+- sourcePlatform deve identificar onde está o anúncio (OLX, Webmotors, iCarros, etc.)
+- Se não encontrar a URL da imagem, coloque null
+- Encontre até 6 anúncios que correspondam aos critérios.`,
           },
         ],
-        max_tokens: 2000,
+        max_tokens: 3000,
         temperature: 0.3,
       }),
     });
@@ -125,13 +136,16 @@ Encontre até 6 anúncios que correspondam aos critérios.`,
       }
     }
 
-    // Ensure each vehicle has a valid ID
+    // Ensure each vehicle has valid fields
     vehicles = vehicles.map((v: any, idx: number) => ({
       ...v,
       id: v.id || `vehicle-${Date.now()}-${idx}`,
       score: typeof v.score === "number" ? v.score : 5,
       alerts: Array.isArray(v.alerts) ? v.alerts : [],
       highlights: Array.isArray(v.highlights) ? v.highlights : [],
+      imageUrl: v.imageUrl || null,
+      sourceUrl: v.sourceUrl || null,
+      sourcePlatform: v.sourcePlatform || null,
     }));
 
     return new Response(
