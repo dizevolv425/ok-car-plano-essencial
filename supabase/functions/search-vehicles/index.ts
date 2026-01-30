@@ -146,6 +146,7 @@ function normalizeYear(value: unknown): number {
 function isValidVehicleListing(listing: FirecrawlListing): boolean {
   const title = (listing.title || "").toLowerCase();
   const url = listing.directUrl || "";
+  const image = listing.imageUrl || "";
 
   const blockedWords = [
     "peça",
@@ -164,10 +165,19 @@ function isValidVehicleListing(listing: FirecrawlListing): boolean {
     "moto",
   ];
 
+  const blockedImagePatterns = ["placeholder", "icon", "sprite", "logo", "svg", "data:image", "default", "thumb"];
+
   if (!listing.price || normalizePrice(listing.price) <= 0) return false;
   if (!listing.year || normalizeYear(listing.year) < 1950) return false;
-  if (!listing.imageUrl) return false;
   if (!url.startsWith("http")) return false;
+
+  // 🔥 Imagem precisa parecer uma foto real
+  if (!image.startsWith("http")) return false;
+  if (!/\.(jpg|jpeg|png|webp)$/i.test(image)) return false;
+
+  for (const pattern of blockedImagePatterns) {
+    if (image.toLowerCase().includes(pattern)) return false;
+  }
 
   for (const word of blockedWords) {
     if (title.includes(word)) return false;
@@ -335,7 +345,7 @@ async function scrapeFromPlatform(
           schema: extractionSchema,
           prompt: extractionPrompt,
         },
-        waitFor: 3000,
+        waitFor: 8000,
         onlyMainContent: false,
       }),
     });
