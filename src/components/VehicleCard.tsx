@@ -10,6 +10,7 @@ import { useState } from "react";
 
 export interface VehicleData {
   id: string;
+  title?: string; // Original listing title
   brand: string;
   model: string;
   year: number;
@@ -232,7 +233,7 @@ export function VehicleCard({
         <div className="flex items-start justify-between gap-2">
           <div>
             <h3 className="font-semibold text-lg leading-tight">
-              {vehicle.brand} {vehicle.model}
+              {vehicle.title || `${vehicle.brand} ${vehicle.model}`}
             </h3>
             <p className="text-2xl font-bold text-accent">
               {formatPrice(vehicle.price)}
