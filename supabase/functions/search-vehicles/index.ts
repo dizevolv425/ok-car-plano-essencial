@@ -1,259 +1,390 @@
-import { Link } from "react-router-dom";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { RiskGauge } from "@/components/RiskGauge";
-import { StatusBadge } from "@/components/StatusBadge";
-import { Search, ClipboardList, Car, ShieldCheck, Brain, TrendingUp, ArrowRight, CheckCircle } from "lucide-react";
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const features = [
-  {
-    icon: Search,
-    title: "Buscar Veículos",
-    description: "Encontre anúncios em múltiplas plataformas com análise automática de confiabilidade.",
-    href: "/buscar",
-    color: "bg-primary/10 text-primary",
-  },
-  {
-    icon: ClipboardList,
-    title: "Comparar Veículos",
-    description: "Compare até 3 veículos lado a lado com métricas inteligentes e recomendação clara.",
-    href: "/comparar",
-    color: "bg-accent/10 text-accent",
-  },
-  {
-    icon: Car,
-    title: "Consultar Placa",
-    description: "Verifique o histórico completo do veículo antes de fechar negócio.",
-    href: "/consulta-placa",
-    color: "bg-warning/10 text-warning-foreground",
-  },
-];
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
 
-const benefits = [
-  {
-    icon: ShieldCheck,
-    title: "Proteção Contra Golpes",
-    description: "Nossa IA identifica anúncios suspeitos, inconsistências de preço e sinais de fraude.",
-  },
-  {
-    icon: Brain,
-    title: "Análise Inteligente",
-    description: "Avaliamos cada anúncio com base em dezenas de critérios para gerar um score de confiança.",
-  },
-  {
-    icon: TrendingUp,
-    title: "Decisão Informada",
-    description: "Relatórios claros e objetivos para você tomar a melhor decisão de compra.",
-  },
-];
-
-export default function Index() {
-  return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-primary/5 to-background py-20 lg:py-28">
-          <div className="container">
-            <div className="grid lg:grid-cols-2 gap-12 items-center">
-              <div className="space-y-8">
-                <div className="inline-flex">
-                  <StatusBadge variant="success" showIcon={false}>
-                    ✨ Consultoria Automotiva com IA
-                  </StatusBadge>
-                </div>
-
-                <h1 className="text-balance">
-                  Compre seu carro usado com <span className="text-accent">confiança total</span>
-                </h1>
-
-                <p className="text-xl text-muted-foreground max-w-lg">
-                  A OK Car analisa anúncios, compara veículos e verifica históricos para você tomar a melhor decisão —
-                  sem surpresas desagradáveis.
-                </p>
-
-                <div className="flex flex-wrap gap-4">
-                  <Button size="lg" asChild>
-                    <Link to="/buscar">
-                      Começar Análise Gratuita
-                      <ArrowRight className="w-4 h-4 ml-2" />
-                    </Link>
-                  </Button>
-                  <Button size="lg" variant="outline" asChild>
-                    <Link to="/assinatura">Ver Planos</Link>
-                  </Button>
-                </div>
-
-                <div className="flex items-center gap-6 pt-4">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CheckCircle className="w-4 h-4 text-success" />
-                    Sem cartão de crédito
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CheckCircle className="w-4 h-4 text-success" />
-                    Resultados em segundos
-                  </div>
-                </div>
-              </div>
-
-              {/* Demo card */}
-              <div className="relative lg:pl-8">
-                <Card className="shadow-soft max-w-md mx-auto">
-                  <CardContent className="p-6 space-y-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Exemplo de análise</p>
-                        <h3 className="text-lg font-semibold">Honda Civic 2020</h3>
-                        <p className="text-2xl font-bold text-accent">R$ 98.000</p>
-                      </div>
-                      <RiskGauge score={8.2} size="sm" />
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap gap-2">
-                        <StatusBadge variant="success">Preço justo</StatusBadge>
-                        <StatusBadge variant="success">Único dono</StatusBadge>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <StatusBadge variant="warning">Km acima da média</StatusBadge>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t">
-                      <p className="text-sm text-muted-foreground">
-                        <strong className="text-foreground">Recomendação:</strong> Veículo com bom custo-benefício.
-                        Verifique documentação e histórico de manutenção.
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Decorative elements */}
-                <div className="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-accent/5 rounded-full blur-3xl" />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section className="py-20 bg-muted/30">
-          <div className="container">
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <h2>Tudo que você precisa para uma compra segura</h2>
-              <p className="text-muted-foreground mt-4">Ferramentas inteligentes que funcionam a seu favor</p>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-6">
-              {features.map((feature) => {
-                const Icon = feature.icon;
-                return (
-                  <Card key={feature.href} className="group hover:shadow-card transition-all duration-200">
-                    <CardContent className="p-6 space-y-4">
-                      <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${feature.color}`}>
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <h3 className="text-xl font-semibold">{feature.title}</h3>
-                      <p className="text-muted-foreground">{feature.description}</p>
-                      <Button variant="link" className="p-0 h-auto" asChild>
-                        <Link to={feature.href}>
-                          Acessar
-                          <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-                        </Link>
-                      </Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Benefits Section */}
-        <section className="py-20">
-          <div className="container">
-            <div className="grid lg:grid-cols-2 gap-12 items-center">
-              <div className="space-y-6">
-                <h2>Por que confiar na OK Car?</h2>
-                <p className="text-lg text-muted-foreground">
-                  Combinamos inteligência artificial com dados de mercado para oferecer análises precisas e imparciais
-                  sobre qualquer veículo.
-                </p>
-
-                <div className="space-y-6 pt-4">
-                  {benefits.map((benefit) => {
-                    const Icon = benefit.icon;
-                    return (
-                      <div key={benefit.title} className="flex gap-4">
-                        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                          <Icon className="w-5 h-5 text-accent" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold">{benefit.title}</h4>
-                          <p className="text-sm text-muted-foreground">{benefit.description}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="relative">
-                <div className="grid grid-cols-2 gap-4">
-                  <Card className="shadow-soft">
-                    <CardContent className="p-6 text-center">
-                      <p className="text-4xl font-bold text-accent">50k+</p>
-                      <p className="text-sm text-muted-foreground mt-1">Anúncios analisados</p>
-                    </CardContent>
-                  </Card>
-                  <Card className="shadow-soft">
-                    <CardContent className="p-6 text-center">
-                      <p className="text-4xl font-bold text-accent">98%</p>
-                      <p className="text-sm text-muted-foreground mt-1">Precisão nas análises</p>
-                    </CardContent>
-                  </Card>
-                  <Card className="shadow-soft">
-                    <CardContent className="p-6 text-center">
-                      <p className="text-4xl font-bold text-accent">24/7</p>
-                      <p className="text-sm text-muted-foreground mt-1">Monitoramento ativo</p>
-                    </CardContent>
-                  </Card>
-                  <Card className="shadow-soft">
-                    <CardContent className="p-6 text-center">
-                      <p className="text-4xl font-bold text-accent">5 seg</p>
-                      <p className="text-sm text-muted-foreground mt-1">Tempo médio de resposta</p>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Section */}
-        <section className="py-20 gradient-navy">
-          <div className="container text-center">
-            <div className="max-w-2xl mx-auto space-y-6">
-              <h2 className="text-white">Pronto para comprar com segurança?</h2>
-              <p className="text-white/80 text-lg">
-                Comece agora sua análise gratuita e descubra se aquele carro é realmente um bom negócio.
-              </p>
-              <div className="flex flex-wrap justify-center gap-4 pt-4">
-                <Button size="lg" variant="secondary" asChild>
-                  <Link to="/buscar">
-                    Começar Análise
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
-  );
+interface VehicleListing {
+  id: string;
+  title: string;
+  price: number;
+  mileage: number;
+  year: number;
+  location: string;
+  source: string;
+  imageUrl: string;
+  directUrl: string;
+  trustScore: number;
+  analysis: {
+    priceAnalysis: string;
+    riskFactors: string[];
+    positiveFactors: string[];
+    recommendation: string;
+  };
 }
+
+interface ScrapeResult {
+  listings: Array<{
+    title: string;
+    price: string | number;
+    mileage: string | number;
+    year: string | number;
+    location: string;
+    imageUrl: string;
+    directUrl: string;
+  }>;
+  error?: string;
+}
+
+const PLATFORMS = [
+  { name: 'icarros', displayName: 'iCarros' },
+  { name: 'webmotors', displayName: 'Webmotors' },
+  { name: 'olx', displayName: 'OLX' },
+  { name: 'mercadolivre', displayName: 'Mercado Livre' },
+  { name: 'kavak', displayName: 'Kavak' },
+  { name: 'seminovos', displayName: 'Seminovos' },
+];
+
+function buildPlatformUrl(platform: string, brand: string, model: string): string {
+  const query = encodeURIComponent(`${brand} ${model}`.trim());
+  
+  switch (platform) {
+    case 'icarros':
+      return `https://www.icarros.com.br/comprar/brasil/${brand.toLowerCase()}/${model.toLowerCase()}`;
+    case 'webmotors':
+      return `https://www.webmotors.com.br/carros/estoque?tipoveiculo=carros&marca1=${brand}&modelo1=${model}`;
+    case 'olx':
+      return `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios?q=${query}`;
+    case 'mercadolivre':
+      return `https://carros.mercadolivre.com.br/${brand.toLowerCase()}/${model.toLowerCase()}`;
+    case 'kavak':
+      return `https://www.kavak.com/br/carros-seminovos/${brand.toLowerCase()}-${model.toLowerCase()}`;
+    case 'seminovos':
+      return `https://www.seminovos.com.br/carro/${brand.toLowerCase()}/${model.toLowerCase()}`;
+    default:
+      return `https://www.google.com/search?q=${query}+carro+venda`;
+  }
+}
+
+async function scrapeFromPlatform(
+  platform: string,
+  apiKey: string,
+  brand: string,
+  model: string,
+  filters: { yearMin?: number; yearMax?: number; priceMin?: number; priceMax?: number }
+): Promise<ScrapeResult> {
+  try {
+    const url = buildPlatformUrl(platform, brand, model);
+    
+    const response = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        url,
+        formats: ['extract'],
+        extract: {
+          schema: {
+            type: 'object',
+            properties: {
+              listings: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    title: { type: 'string' },
+                    price: { type: 'string' },
+                    mileage: { type: 'string' },
+                    year: { type: 'string' },
+                    location: { type: 'string' },
+                    imageUrl: { type: 'string' },
+                    directUrl: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          prompt: `Extract all vehicle listings from this page. For each listing, extract: title (vehicle name/description), price (as number or string with currency), mileage/km, year, location/city, image URL, and direct link to the listing. Focus on ${brand} ${model} vehicles.`,
+        },
+        timeout: 30000,
+      }),
+    });
+
+    if (!response.ok) {
+      console.error(`Firecrawl error for ${platform}: ${response.status}`);
+      return { listings: [], error: `HTTP ${response.status}` };
+    }
+
+    const data = await response.json();
+    const listings = data?.data?.extract?.listings || [];
+    
+    return { listings };
+  } catch (error) {
+    console.error(`Error scraping ${platform}:`, error);
+    return { listings: [], error: String(error) };
+  }
+}
+
+function parsePrice(priceStr: string | number): number {
+  if (typeof priceStr === 'number') return priceStr;
+  const cleaned = priceStr.replace(/[^\d]/g, '');
+  return parseInt(cleaned, 10) || 0;
+}
+
+function parseMileage(mileageStr: string | number): number {
+  if (typeof mileageStr === 'number') return mileageStr;
+  const cleaned = mileageStr.replace(/[^\d]/g, '');
+  return parseInt(cleaned, 10) || 0;
+}
+
+function parseYear(yearStr: string | number): number {
+  if (typeof yearStr === 'number') return yearStr;
+  const match = yearStr.match(/\d{4}/);
+  return match ? parseInt(match[0], 10) : new Date().getFullYear();
+}
+
+function isValidVehicleListing(
+  listing: { title?: string; price?: string | number; year?: string | number },
+  brand: string,
+  model: string
+): boolean {
+  if (!listing.title) return false;
+  
+  const title = listing.title.toLowerCase();
+  const brandLower = brand.toLowerCase();
+  const modelLower = model.toLowerCase();
+  
+  // Check if title contains brand or model
+  const hasRelevantContent = title.includes(brandLower) || title.includes(modelLower);
+  if (!hasRelevantContent) return false;
+  
+  // Check for valid price
+  const price = parsePrice(listing.price || '0');
+  if (price < 5000 || price > 2000000) return false;
+  
+  // Check for valid year
+  const year = parseYear(listing.year || '0');
+  const currentYear = new Date().getFullYear();
+  if (year < 1990 || year > currentYear + 1) return false;
+  
+  return true;
+}
+
+function generateTrustScore(listing: VehicleListing, averagePrice: number): number {
+  let score = 7.0;
+  
+  // Price analysis
+  const priceRatio = listing.price / averagePrice;
+  if (priceRatio < 0.7) score -= 1.5; // Too cheap, suspicious
+  else if (priceRatio < 0.85) score -= 0.5;
+  else if (priceRatio > 1.3) score -= 1.0; // Overpriced
+  else if (priceRatio >= 0.9 && priceRatio <= 1.1) score += 1.0; // Fair price
+  
+  // Mileage analysis
+  const expectedKmPerYear = 12000;
+  const vehicleAge = new Date().getFullYear() - listing.year;
+  const expectedMileage = vehicleAge * expectedKmPerYear;
+  const mileageRatio = listing.mileage / expectedMileage;
+  
+  if (mileageRatio < 0.5) score += 0.5; // Low mileage
+  else if (mileageRatio > 1.5) score -= 0.5; // High mileage
+  
+  // Has image
+  if (listing.imageUrl && listing.imageUrl.startsWith('http')) score += 0.3;
+  
+  // Has location
+  if (listing.location && listing.location.length > 2) score += 0.2;
+  
+  return Math.max(1, Math.min(10, Math.round(score * 10) / 10));
+}
+
+function generateAnalysis(
+  listing: VehicleListing,
+  averagePrice: number
+): VehicleListing['analysis'] {
+  const priceRatio = listing.price / averagePrice;
+  const riskFactors: string[] = [];
+  const positiveFactors: string[] = [];
+  
+  // Price analysis
+  let priceAnalysis = '';
+  if (priceRatio < 0.7) {
+    priceAnalysis = 'Preço muito abaixo do mercado - investigar motivo';
+    riskFactors.push('Preço suspeito');
+  } else if (priceRatio < 0.85) {
+    priceAnalysis = 'Preço abaixo da média - possível oportunidade';
+    positiveFactors.push('Bom preço');
+  } else if (priceRatio > 1.3) {
+    priceAnalysis = 'Preço acima do mercado';
+    riskFactors.push('Preço elevado');
+  } else {
+    priceAnalysis = 'Preço dentro da média do mercado';
+    positiveFactors.push('Preço justo');
+  }
+  
+  // Mileage analysis
+  const expectedKmPerYear = 12000;
+  const vehicleAge = new Date().getFullYear() - listing.year;
+  const expectedMileage = vehicleAge * expectedKmPerYear;
+  const mileageRatio = listing.mileage / expectedMileage;
+  
+  if (mileageRatio < 0.7) {
+    positiveFactors.push('Baixa quilometragem');
+  } else if (mileageRatio > 1.5) {
+    riskFactors.push('Alta quilometragem');
+  }
+  
+  // Year analysis
+  if (vehicleAge <= 3) {
+    positiveFactors.push('Veículo recente');
+  } else if (vehicleAge > 10) {
+    riskFactors.push('Veículo com mais de 10 anos');
+  }
+  
+  // Generate recommendation
+  let recommendation = '';
+  if (riskFactors.length === 0 && positiveFactors.length >= 2) {
+    recommendation = 'Boa opção de compra. Verifique documentação e faça vistoria.';
+  } else if (riskFactors.length >= 2) {
+    recommendation = 'Proceda com cautela. Recomendamos vistoria detalhada.';
+  } else {
+    recommendation = 'Anúncio padrão. Verifique histórico do veículo.';
+  }
+  
+  return {
+    priceAnalysis,
+    riskFactors,
+    positiveFactors,
+    recommendation,
+  };
+}
+
+function deduplicateListings(listings: VehicleListing[]): VehicleListing[] {
+  const seen = new Map<string, VehicleListing>();
+  
+  for (const listing of listings) {
+    const key = `${listing.title.toLowerCase().slice(0, 30)}-${listing.price}-${listing.year}`;
+    if (!seen.has(key) || listing.trustScore > (seen.get(key)?.trustScore || 0)) {
+      seen.set(key, listing);
+    }
+  }
+  
+  return Array.from(seen.values());
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { brand, model, yearMin, yearMax, priceMin, priceMax } = await req.json();
+
+    if (!model) {
+      return new Response(
+        JSON.stringify({ error: "Model is required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const FIRECRAWL_API_KEY = Deno.env.get("FIRECRAWL_API_KEY");
+    if (!FIRECRAWL_API_KEY) {
+      return new Response(
+        JSON.stringify({ error: "Firecrawl API key not configured" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const searchBrand = brand || '';
+    const filters = { yearMin, yearMax, priceMin, priceMax };
+
+    console.log(`Searching for: ${searchBrand} ${model}`);
+
+    // Scrape from all platforms in parallel
+    const scrapePromises = PLATFORMS.map((platform) =>
+      scrapeFromPlatform(platform.name, FIRECRAWL_API_KEY, searchBrand, model, filters)
+        .then((result: ScrapeResult) => ({ platform: platform.name, displayName: platform.displayName, ...result }))
+    );
+
+    const results = await Promise.all(scrapePromises);
+
+    // Process and normalize results
+    const allListings: VehicleListing[] = [];
+    let listingId = 0;
+
+    for (const result of results) {
+      if (result.error) {
+        console.log(`${result.displayName}: Error - ${result.error}`);
+        continue;
+      }
+
+      for (const rawListing of result.listings) {
+        if (!isValidVehicleListing(rawListing, searchBrand, model)) continue;
+
+        const listing: VehicleListing = {
+          id: `${result.platform}-${++listingId}`,
+          title: rawListing.title || `${searchBrand} ${model}`,
+          price: parsePrice(rawListing.price),
+          mileage: parseMileage(rawListing.mileage),
+          year: parseYear(rawListing.year),
+          location: rawListing.location || 'Brasil',
+          source: result.displayName,
+          imageUrl: rawListing.imageUrl || '/placeholder.svg',
+          directUrl: rawListing.directUrl || '#',
+          trustScore: 0,
+          analysis: {
+            priceAnalysis: '',
+            riskFactors: [],
+            positiveFactors: [],
+            recommendation: '',
+          },
+        };
+
+        allListings.push(listing);
+      }
+
+      console.log(`${result.displayName}: ${result.listings.length} listings found`);
+    }
+
+    // Calculate average price for trust score
+    const validPrices = allListings.map((l) => l.price).filter((p) => p > 0);
+    const averagePrice = validPrices.length > 0
+      ? validPrices.reduce((a, b) => a + b, 0) / validPrices.length
+      : 100000;
+
+    // Generate trust scores and analysis
+    for (const listing of allListings) {
+      listing.trustScore = generateTrustScore(listing, averagePrice);
+      listing.analysis = generateAnalysis(listing, averagePrice);
+    }
+
+    // Deduplicate and sort
+    const uniqueListings = deduplicateListings(allListings);
+    uniqueListings.sort((a, b) => b.trustScore - a.trustScore);
+
+    console.log(`Total unique listings: ${uniqueListings.length}`);
+
+    return new Response(
+      JSON.stringify({
+        listings: uniqueListings,
+        metadata: {
+          totalFound: uniqueListings.length,
+          searchQuery: `${searchBrand} ${model}`.trim(),
+          averagePrice: Math.round(averagePrice),
+          platforms: PLATFORMS.map((p) => p.displayName),
+        },
+      }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    console.error("Error in search-vehicles:", error);
+    return new Response(
+      JSON.stringify({ error: "Internal server error", details: String(error) }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});
