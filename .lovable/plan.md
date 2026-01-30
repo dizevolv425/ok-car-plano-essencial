@@ -1,162 +1,176 @@
 
-# 🚗 OK Car — Plano de Implementação Completo
+# Melhorias na Busca Veicular: Fotos Reais + IA Conversacional
 
 ## Visão Geral
-Plataforma de consultoria automotiva por IA que protege compradores de carros usados. O usuário analisa anúncios, compara veículos, consulta placas e recebe dossiês confiáveis — pagando por consulta (Stripe) ou assinatura mensal.
+
+Duas melhorias principais na página de busca de veículos:
+1. **Fotos reais dos anúncios** com link direto para o anúncio original
+2. **Chat com IA** para perguntas e sugestões proativas sobre o veículo
 
 ---
 
-## 📋 Fase 1: Fundamentos e Design System
+## Parte 1: Fotos Reais e Link para Anúncio Original
 
-### Identidade Visual
-- **Paleta**: Azul marinho (#1A2B48) como base, Verde esmeralda (#2ECC71) para confirmações, Amarelo (#F1C40F) para alertas
-- **Tipografia**: Hierarquia clara com H1/H2/H3, line-height 1.5, frases curtas
-- **Personalidade**: Consultor calmo e confiável — sem marketing agressivo
+### Mudanças no Backend (Edge Function)
 
-### Componentes Base
-- Sistema de Cards reutilizáveis (anúncios, comparativos, relatórios)
-- Velocímetro de Risco (score visual semicircular)
-- Badges de alerta e confiança
-- Estados de loading explicativos ("Analisando anúncios...")
+**Arquivo**: `supabase/functions/search-vehicles/index.ts`
 
----
+O prompt enviado ao Perplexity será atualizado para:
+- Solicitar explicitamente a URL da imagem principal do anúncio
+- Garantir retorno do `sourceUrl` (link do anúncio original)
+- Incluir campo `sourcePlatform` (OLX, Webmotors, iCarros, etc.)
 
-## 📋 Fase 2: Estrutura de Páginas e Navegação
+```
+Mudanças no schema JSON retornado:
+{
+  "imageUrl": "URL real da foto do anúncio",
+  "sourceUrl": "URL do anúncio original na plataforma",
+  "sourcePlatform": "OLX | Webmotors | iCarros | ..."
+}
+```
 
-### Páginas Principais
-1. **Home** — Explicação do valor + CTAs para as 3 ações principais
-2. **Buscar Veículos** — Filtros (marca, modelo, ano, localização) + lista de anúncios
-3. **Comparar Veículos** — Até 3 veículos lado a lado, comparando preço, quilometragem, consumo médio de combustível e nível de demanda de manutenção após compra, com base em um comparativo do que as pessoas dizem sobre o modelo (com base no perplexity)
-4. **Consultar Placa** — Campo único + análise de histórico
-5. **Relatório** — Dossiê completo com scores e recomendações
-6. **Conta/Assinatura** — Planos, histórico, dados do usuário
-7. **Ajuda/IA** — Chat flutuante opcional
+### Mudanças no Frontend
 
-### Navegação
-- Menu no topo com acesso direto às funcionalidades
-- Fluxo sem login obrigatório (permite explorar antes de pagar)
-- Breadcrumbs para orientação
+**Arquivo**: `src/components/VehicleCard.tsx`
+
+- Exibir imagem real do veículo (já suportado, apenas precisa receber URL válida)
+- Tornar a imagem clicável para abrir o anúncio original
+- Adicionar badge indicando a plataforma de origem (OLX, Webmotors)
+- Manter fallback visual (emoji de carro) quando não houver imagem
 
 ---
 
-## 📋 Fase 3: Backend com Lovable Cloud + Supabase
+## Parte 2: Chat com IA Conversacional
 
-### Estrutura do Banco de Dados
-- **Tabela profiles**: Dados básicos do usuário
-- **Tabela user_roles**: Papéis (visitante, avulso, assinante, admin)
-- **Tabela vehicles**: Marca, modelo, ano, valor FIPE, defeitos crônicos
-- **Tabela listings**: Anúncios encontrados com score de confiança
-- **Tabela queries**: Histórico de consultas por usuário
-- **Tabela payments**: Pagamentos via Stripe (avulsos e assinaturas)
+### Novo Componente de Chat
 
-### Autenticação
-- Login por email/senha e Google Sign-in
-- Diferentes níveis de acesso baseados no tipo de usuário
+**Novo arquivo**: `src/components/VehicleAIChat.tsx`
 
----
+Widget de chat flutuante ou integrado ao lado dos resultados que permite:
+- **Perguntas do usuário** sobre os veículos encontrados
+- **Sugestões proativas da IA** com informações relevantes
 
-## 📋 Fase 4: Busca Inteligente com Perplexity AI
+### Funcionalidades do Chat
 
-### Fluxo de Busca
-1. Usuário insere: marca, modelo, ano, raio geográfico
-2. Edge Function consulta Perplexity AI com prompt otimizado
-3. IA busca em múltiplos marketplaces e consolida resultados
-4. Dados normalizados: preço, km, localização, texto do anúncio
+| Tipo | Descrição |
+|------|-----------|
+| Problemas comuns | "O Honda Civic 2018 tem problemas conhecidos de suspensão..." |
+| Custo de manutenção | "A manutenção média anual do Corolla é R$ 2.500..." |
+| Custo de seguro | "Seguro estimado para seu perfil: R$ 200-350/mês" |
+| Comparação rápida | "Entre os 3 que você selecionou, o Civic tem menor custo..." |
+| Alertas específicos | "Atenção: o segundo anúncio tem preço 15% abaixo do mercado" |
 
-### Análise Inteligente de Anúncios
-- **Score de Confiança (0-10)** — baseado em análise semântica
-- **Alertas de Risco** — palavras-chave suspeitas identificadas
-- **Destaques Positivos** — pontos fortes do anúncio
-- **Coerência** — preço vs FIPE, km vs ano
+### Nova Edge Function
 
----
+**Novo arquivo**: `supabase/functions/vehicle-ai-chat/index.ts`
 
-## 📋 Fase 5: Comparativo de Veículos
+Endpoint para:
+- Receber pergunta do usuário + contexto dos veículos encontrados
+- Consultar Perplexity com prompt especializado em consultoria automotiva
+- Retornar resposta + sugestões adicionais relevantes
 
-### Funcionalidades
-- Seleção de até 3 veículos para comparação
-- Exibição lado a lado com métricas-chave
-- Destaque automático: ✅ Melhor custo-benefício | ⚠️ Atenção | 🚨 Alto risco
-- Decisão visual em menos de 10 segundos
+### Integração na Página de Busca
+
+**Arquivo**: `src/pages/SearchVehicles.tsx`
+
+- Adicionar painel lateral ou bottom sheet com o chat
+- Passar contexto dos veículos encontrados para a IA
+- Mostrar sugestões iniciais quando houver resultados
+- Permitir perguntas livres do usuário
 
 ---
 
-## 📋 Fase 6: Consulta por Placa
+## Estrutura de Dados Atualizada
 
-### Fluxo
-1. Campo único para inserção da placa
-2. Validação de formato (padrão brasileiro)
-3. Consulta a fontes de histórico veicular via IA
-4. Análise de risco e coerência com anúncio/preço
-5. Resultado resumido + detalhes expansíveis
+### VehicleData (atualizado)
 
----
+```typescript
+interface VehicleData {
+  id: string;
+  brand: string;
+  model: string;
+  year: number;
+  price: number;
+  mileage: number;
+  location: string;
+  imageUrl?: string;         // URL da foto real
+  score: number;
+  alerts: string[];
+  highlights: string[];
+  sourceUrl?: string;        // Link do anúncio original
+  sourcePlatform?: string;   // Plataforma de origem
+}
+```
 
-## 📋 Fase 7: Pagamentos com Stripe
+### Novo tipo para Chat
 
-### Modelo Pay-per-Use
-- Consulta de anúncio: pagamento unitário
-- Consulta por placa: pagamento unitário
-- Relatório completo: pagamento unitário
+```typescript
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
 
-### Modelo Assinatura
-- Consultas mensais incluídas
-- Comparativos ilimitados
-- Histórico salvo
-- IA conversacional sempre ativa
-- Prioridade em novas features
-
-### Fluxo de Pagamento
-1. Usuário seleciona ação (busca, comparativo, placa)
-2. Se não assinante → checkout Stripe
-3. Webhook confirma pagamento
-4. Relatório liberado imediatamente
-
----
-
-## 📋 Fase 8: Relatórios Visuais
-
-### Estrutura do Relatório
-- **Resumo Executivo** — Conclusão em 1 parágrafo
-- **Score Visual** — Velocímetro de risco
-- **Alertas e Destaques** — Cards coloridos (verde/amarelo/vermelho)
-- **Recomendações** — Próximos passos claros
-- **Opção de salvar/compartilhar** — PDF ou link
+interface AISuggestion {
+  title: string;
+  description: string;
+  type: 'warning' | 'info' | 'tip';
+}
+```
 
 ---
 
-## 📋 Fase 9: IA Conversacional (Opcional)
+## Fluxo de Uso
 
-### Implementação
-- Assistente flutuante (widget no canto)
-- Contexto automático: última busca, comparações, relatório atual
-- Funções: explicar relatórios, responder dúvidas, sugerir próximos passos
-
-### Tom da IA
-- Profissional, neutra, didática
-- Nunca promessas absolutas ("100% seguro")
-- Nunca interrompe o fluxo principal
-
----
-
-## 🎯 Entregáveis do MVP
-
-| Funcionalidade | Descrição |
-|----------------|-----------|
-| Home atrativa | Valor claro em 5 segundos |
-| Busca funcional | Resultados reais via Perplexity |
-| Análise por IA | Score + alertas para cada anúncio |
-| Comparativo visual | Decisão rápida entre opções |
-| Consulta por placa | Verificação de histórico |
-| Pagamentos Stripe | Pay-per-use e assinatura |
-| Relatórios bonitos | Profissional e compartilhável |
-| IA assistente | Ajuda opcional sem atrapalhar |
+```text
+1. Usuário faz busca → Resultados aparecem com fotos reais
+                     ↓
+2. Card mostra imagem clicável → Abre anúncio original em nova aba
+                     ↓
+3. IA analisa resultados → Mostra sugestões proativas no chat
+                     ↓
+4. Usuário faz pergunta → IA responde com contexto dos veículos
+```
 
 ---
 
-## ✅ Critérios de Sucesso
+## Arquivos a Criar/Modificar
 
-- Usuário entende o resultado sem explicação externa
-- Confiança maior do que classificado tradicional
-- Pagamento parece justo pelo valor entregue
-- Usuário quer rodar uma segunda consulta
+| Arquivo | Ação |
+|---------|------|
+| `supabase/functions/search-vehicles/index.ts` | Modificar prompt para incluir URLs de imagem |
+| `supabase/functions/vehicle-ai-chat/index.ts` | Criar nova Edge Function |
+| `src/components/VehicleCard.tsx` | Adicionar clique na imagem + badge de plataforma |
+| `src/components/VehicleAIChat.tsx` | Criar componente de chat |
+| `src/pages/SearchVehicles.tsx` | Integrar chat e sugestões |
+| `src/lib/api/vehicle-chat.ts` | Funções de API para o chat |
+
+---
+
+## Seção Técnica
+
+### Prompt otimizado para Perplexity (busca com imagens)
+
+O novo prompt solicitará:
+- Buscar anúncios com imagens disponíveis
+- Extrair URL da primeira imagem do anúncio
+- Garantir que sourceUrl seja a URL real do anúncio
+
+### Prompt para Chat IA
+
+O chat receberá contexto:
+- Lista de veículos encontrados
+- Histórico da conversa
+- Pergunta do usuário
+
+Responderá com:
+- Resposta direta à pergunta
+- Sugestões adicionais relevantes
+- Alertas de risco quando aplicável
+
+### Tratamento de Erros
+
+- Fallback para placeholder quando imagem não carregar
+- Timeout de 30s para respostas do chat
+- Cache local de sugestões já geradas
