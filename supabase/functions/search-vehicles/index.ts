@@ -174,53 +174,6 @@ function isValidVehicleListing(
   return true;
 }
 
-
-  const host = parsed.hostname.toLowerCase();
-  const path = parsed.pathname.toLowerCase();
-
-  // Bloqueia domínios fake
-  if (blockedDomains.some((d) => host.includes(d))) return false;
-
-  // Garante que domínio bate com a plataforma
-  const allowedHosts = platformDomains[listing.platform || ""];
-  if (!allowedHosts || !allowedHosts.some((d) => host.includes(d))) {
-    return false;
-  }
-
-  // Bloqueia páginas genéricas
-  if (
-    path === "/" ||
-    path.includes("search") ||
-    path.includes("categoria") ||
-    path.includes("estoque") ||
-    path.includes("carros")
-  ) {
-    return false;
-  }
-
-  // ========= IMAGEM =========
-  if (!image.startsWith("http")) return false;
-  if (!/\.(jpg|jpeg|png|webp)$/i.test(image)) return false;
-  if (blockedImagePatterns.some((p) => image.toLowerCase().includes(p))) return false;
-
-  try {
-    const imgHost = new URL(image).hostname.toLowerCase();
-    if (blockedDomains.some((d) => imgHost.includes(d))) return false;
-  } catch {
-    return false;
-  }
-
-  // ========= DADOS =========
-  if (!listing.price || normalizePrice(listing.price) <= 0) return false;
-  if (!listing.year || normalizeYear(listing.year) < 1950) return false;
-
-  for (const word of blockedWords) {
-    if (title.includes(word)) return false;
-  }
-
-  return true;
-}
-
 // ============= SMART BRAND / MODEL PARSER =============
 
 function parseTitleForBrandModel(
