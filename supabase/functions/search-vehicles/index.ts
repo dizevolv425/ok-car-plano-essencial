@@ -263,6 +263,103 @@ function deduplicateListings(listings: VehicleListing[]): VehicleListing[] {
   });
 }
 
+// ============= SCRAPE FROM PLATFORM =============
+
+const extractionSchema = {
+  type: "object",
+  properties: {
+    listings: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "Título do anúncio (marca modelo ano)" },
+          price: { type: "number", description: "Preço em reais (só número, sem R$ ou pontos)" },
+          mileage: { type: "number", description: "Quilometragem em km (só número, sem 'km')" },
+          year: { type: "number", description: "Ano do veículo (ex: 2019)" },
+          location: { type: "string", description: "Cidade e estado (ex: São Paulo, SP)" },
+          imageUrl: { type: "string", description: "URL completa da imagem principal do veículo" },
+          directUrl: { type: "string", description: "URL completa para acessar o anúncio diretamente" },
+        },
+      },
+    },
+  },
+};
+
+const extractionPrompt = `
+Extraia TODOS os anúncios de veículos (carros) visíveis nesta página.
+Para cada anúncio, extraia:
+- title: título completo do anúncio
+- price: preço em reais (apenas número, sem R$ ou pontos)
+- mileage: quilometragem (apenas número, sem "km")
+- year: ano do veículo (ex: 2019)
+- location: cidade e estado (ex: "São Paulo, SP")
+- imageUrl: URL completa da imagem principal do veículo
+- directUrl: URL completa para acessar o anúncio diretamente
+
+Retorne no mínimo 10 anúncios se disponíveis. Ignore peças, acessórios, motos.
+`;
+
+interface ScrapeResult {
+  listings: FirecrawlListing[];
+  error?: string;
+}
+
+async function scrapeFromPlatform(
+  platform: string,
+  apiKey: string,
+  brand: string,
+  model: string,
+  filters: SearchFilters,
+): Promise<ScrapeResult> {
+  const builder = platformBuilders[platform];
+  if (!builder) {
+    console.log(`No builder for platform: ${platform}`);
+    return { listings: [], error: "No builder" };
+  }
+
+  const url = builder(brand, model, filters);
+  console.log(`[${platform}] Scraping URL: ${url}`);
+
+  try {
+    const response = await fetch("https://api.firecrawl.dev/v1/scrape", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        url,
+        formats: ["extract"],
+        extract: {
+          schema: extractionSchema,
+          prompt: extractionPrompt,
+        },
+        waitFor: 3000,
+        onlyMainContent: false,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[${platform}] Firecrawl error ${response.status}: ${errorText}`);
+      return { listings: [], error: `HTTP ${response.status}` };
+    }
+
+    const data = await response.json();
+
+    // Try to find listings in various response structures
+    const extract = data?.data?.extract || data?.extract || {};
+    const listings: FirecrawlListing[] = extract?.listings || [];
+
+    console.log(`[${platform}] Found ${listings.length} listings`);
+    return { listings };
+  } catch (err) {
+    console.error(`[${platform}] Scrape error:`, err);
+    return { listings: [], error: err instanceof Error ? err.message : "Unknown error" };
+  }
+}
+
 // ============= MAIN HANDLER =============
 
 serve(async (req) => {
