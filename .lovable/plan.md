@@ -1,39 +1,32 @@
 
 
-# Correção: Busca de Veículos Retornando 0 Resultados
+# Correção Completa: Busca Multi-Plataforma de Veículos
 
-## Diagnóstico do Problema
+## Diagnóstico do Problema Atual
 
-Os logs mostram claramente:
-```
-Searching with query: carros usados à venda Brasil Civic
-Perplexity response: { "vehicles": [] }
-Found 0 vehicles from Perplexity
-```
+A busca está retornando 0 resultados por dois motivos:
 
-**Causa raiz**: A API Perplexity (modelo Sonar) não faz scraping de páginas. Ela apenas analisa snippets de texto dos resultados de busca - que são artigos sobre lançamentos (Civic 2026) e tabelas FIPE, não anúncios individuais de carros usados.
+1. **Erro 400 do Firecrawl**: O payload está usando formato inválido (`formats: [{ type: "json", ... }]` em vez de `formats: ["extract"]`)
+2. **URL genérica**: Quando só o modelo é informado (sem marca), a URL do iCarros não filtra nada
+3. **Cobertura limitada**: Apenas iCarros e Webmotors estão configurados
 
-## Solução: Usar Firecrawl como Fonte Primária
+---
 
-Inverter a estratégia: em vez de Perplexity → Firecrawl, usar **Firecrawl diretamente** para fazer scraping das páginas de listagem dos classificados.
+## Solução: Busca em TODAS as Plataformas de Seminovos do Brasil
 
-### Novo Fluxo de Busca
+### Plataformas a Integrar
 
-```text
-1. Usuário digita: marca, modelo, filtros
-          ↓
-2. Edge Function monta URLs de busca nas plataformas:
-   - iCarros: https://www.icarros.com.br/comprar/brasil/honda/civic
-   - Webmotors: https://www.webmotors.com.br/carros/.../
-          ↓
-3. Firecrawl faz scraping dessas páginas de LISTAGEM
-          ↓
-4. Extrai: cards de anúncios com título, preço, km, local, link direto, imagem
-          ↓
-5. Opcionalmente: usa Perplexity para análise de risco de cada anúncio
-          ↓
-6. Retorna lista completa para o frontend
-```
+| Plataforma | URL Base | Tipo de Busca |
+|------------|----------|---------------|
+| **iCarros** | icarros.com.br/comprar | Query param `texto=` |
+| **Webmotors** | webmotors.com.br/carros | Query params `marca1=`, `modelo1=` |
+| **OLX** | olx.com.br/autos-e-pecas | Query param `q=` |
+| **Mercado Livre** | carros.mercadolivre.com.br | Path `/busca/` |
+| **Kavak** | kavak.com/br/carros-usados | Query param `search=` |
+| **Seminovos** | seminovos.com.br | Query param `busca=` |
+| **Mobiauto** | mobiauto.com.br/comprar | Path `/marca/modelo` |
+| **Localiza Seminovos** | seminovos.localiza.com | Query param `busca=` |
+| **Carros na Web** | carrosnaweb.com.br | Path de busca |
 
 ---
 
@@ -41,34 +34,110 @@ Inverter a estratégia: em vez de Perplexity → Firecrawl, usar **Firecrawl dir
 
 | Arquivo | Mudança |
 |---------|---------|
-| `supabase/functions/search-vehicles/index.ts` | Reescrever para usar Firecrawl como fonte primária |
+| `supabase/functions/search-vehicles/index.ts` | Reescrever completamente com multi-plataforma |
 
 ---
 
 ## Implementação Técnica
 
-### 1. Construir URLs de Busca nos Classificados
+### 1. Corrigir Payload do Firecrawl (Elimina erro 400)
 
-Para cada plataforma, montar a URL de busca correta:
-
-```
-iCarros:
-https://www.icarros.com.br/comprar/brasil/{marca}/{modelo}
-
-Webmotors:
-https://www.webmotors.com.br/carros/estoque/?marca1={marca}&modelo1={modelo}
-
-OLX:
-https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios?q={marca}+{modelo}
+**Antes (inválido):**
+```typescript
+formats: [{ type: "json", schema: ..., prompt: ... }]
 ```
 
-### 2. Scraping das Páginas de Listagem
+**Depois (correto):**
+```typescript
+{
+  url: "...",
+  formats: ["extract"],
+  extract: {
+    schema: { ... },
+    prompt: "Extraia todos os anúncios de veículos..."
+  },
+  waitFor: 3000
+}
+```
 
-Usar Firecrawl para extrair os cards de anúncios de cada página:
+### 2. Estrutura de Builders de URL por Plataforma
 
 ```typescript
-// Schema para extrair lista de anúncios
-{
+const platformBuilders = {
+  icarros: (brand, model, filters) => {
+    const terms = [brand, model].filter(Boolean).join('+');
+    let url = `https://www.icarros.com.br/comprar/brasil?texto=${terms}`;
+    if (filters.yearMin) url += `&anoini=${filters.yearMin}`;
+    if (filters.yearMax) url += `&anofim=${filters.yearMax}`;
+    return url;
+  },
+  
+  webmotors: (brand, model, filters) => {
+    let url = `https://www.webmotors.com.br/carros/estoque/`;
+    const params = [];
+    if (brand) params.push(`marca1=${brand}`);
+    if (model) params.push(`modelo1=${model}`);
+    if (filters.yearMin) params.push(`aession=${filters.yearMin}`);
+    return url + '?' + params.join('&');
+  },
+  
+  olx: (brand, model) => {
+    const terms = [brand, model].filter(Boolean).join('+');
+    return `https://www.olx.com.br/autos-e-pecas/carros-vans-e-utilitarios/estado-sc?q=${terms}`;
+  },
+  
+  mercadolivre: (brand, model) => {
+    const terms = [brand, model].filter(Boolean).join('-');
+    return `https://carros.mercadolivre.com.br/${terms}`;
+  },
+  
+  kavak: (brand, model) => {
+    const terms = [brand, model].filter(Boolean).join('+');
+    return `https://www.kavak.com/br/carros-usados?search=${terms}`;
+  },
+  
+  seminovos: (brand, model) => {
+    const terms = [brand, model].filter(Boolean).join('+');
+    return `https://www.seminovos.com.br/busca?busca=${terms}`;
+  },
+  
+  mobiauto: (brand, model) => {
+    if (brand && model) {
+      return `https://www.mobiauto.com.br/comprar/${brand.toLowerCase()}/${model.toLowerCase()}`;
+    }
+    const terms = [brand, model].filter(Boolean).join('+');
+    return `https://www.mobiauto.com.br/comprar?q=${terms}`;
+  },
+  
+  localiza: (brand, model) => {
+    const terms = [brand, model].filter(Boolean).join('+');
+    return `https://seminovos.localiza.com/busca?busca=${terms}`;
+  }
+};
+```
+
+### 3. Estratégia de Scraping Paralelo
+
+```typescript
+// Scraping em paralelo de todas as plataformas
+const platformsToScrape = ['icarros', 'webmotors', 'olx', 'mercadolivre', 'kavak', 'seminovos'];
+
+const scrapePromises = platformsToScrape.map(platform => 
+  scrapeFromPlatform(platform, brand, model, filters)
+    .catch(err => {
+      console.log(`${platform} falhou:`, err.message);
+      return []; // Não quebra se uma falhar
+    })
+);
+
+const results = await Promise.all(scrapePromises);
+const allListings = results.flat();
+```
+
+### 4. Schema de Extração Unificado
+
+```typescript
+const extractionSchema = {
   type: "object",
   properties: {
     listings: {
@@ -76,84 +145,164 @@ Usar Firecrawl para extrair os cards de anúncios de cada página:
       items: {
         type: "object",
         properties: {
-          title: { type: "string" },
-          price: { type: "number" },
-          mileage: { type: "number" },
-          year: { type: "number" },
-          location: { type: "string" },
-          imageUrl: { type: "string" },
-          directUrl: { type: "string" }
+          title: { type: "string", description: "Título do anúncio (marca modelo ano)" },
+          price: { type: "number", description: "Preço em reais (só número)" },
+          mileage: { type: "number", description: "Quilometragem em km (só número)" },
+          year: { type: "number", description: "Ano do veículo" },
+          location: { type: "string", description: "Cidade e estado" },
+          imageUrl: { type: "string", description: "URL da primeira imagem" },
+          directUrl: { type: "string", description: "Link direto para o anúncio" }
         }
       }
     }
   }
+};
+
+const extractionPrompt = `
+Extraia TODOS os anúncios de veículos visíveis nesta página.
+Para cada anúncio, extraia:
+- title: título completo do anúncio
+- price: preço em reais (apenas número, sem R$ ou pontos)
+- mileage: quilometragem (apenas número, sem "km")
+- year: ano do veículo (ex: 2019)
+- location: cidade e estado (ex: "São Paulo, SP")
+- imageUrl: URL completa da imagem principal do veículo
+- directUrl: URL completa para acessar o anúncio diretamente
+
+Retorne no mínimo 10 anúncios se disponíveis.
+`;
+```
+
+### 5. Normalização de Dados (Parsing Robusto)
+
+```typescript
+function normalizePrice(value: any): number {
+  if (typeof value === 'number') return value;
+  if (!value) return 0;
+  // Remove R$, pontos de milhar, espaços
+  const cleaned = String(value).replace(/[R$\s.]/g, '').replace(',', '.');
+  return parseFloat(cleaned) || 0;
+}
+
+function normalizeMileage(value: any): number | null {
+  if (typeof value === 'number') return value;
+  if (!value) return null;
+  // Remove "km", pontos, espaços
+  const cleaned = String(value).replace(/[km\s.]/gi, '');
+  return parseInt(cleaned) || null;
+}
+
+function normalizeYear(value: any): number {
+  if (typeof value === 'number') return value;
+  // Extrai 4 dígitos que começam com 19 ou 20
+  const match = String(value).match(/(19|20)\d{2}/);
+  return match ? parseInt(match[0]) : new Date().getFullYear();
 }
 ```
 
-### 3. Análise de Risco com Perplexity (Opcional)
+### 6. Deduplicação de Resultados
 
-Após obter os anúncios reais, usar Perplexity apenas para análise:
-- Comparar preço com tabela FIPE
-- Identificar alertas de risco
-- Gerar highlights positivos
+```typescript
+function deduplicateListings(listings: VehicleListing[]): VehicleListing[] {
+  const seen = new Set<string>();
+  return listings.filter(listing => {
+    // Chave única: título normalizado + preço + ano
+    const key = `${listing.title?.toLowerCase().trim()}-${listing.price}-${listing.year}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+```
 
-### 4. Fallback para Diferentes Plataformas
+### 7. Tratamento de Erros Melhorado
 
-Ordem de prioridade:
-1. iCarros (estrutura mais limpa para scraping)
-2. Webmotors
-3. OLX (se necessário mais resultados)
+```typescript
+// Se TODAS as plataformas falharem com erro técnico
+if (allErrors.length === platformsToScrape.length) {
+  return new Response(
+    JSON.stringify({ 
+      error: 'Falha ao conectar com os sites de anúncios. Tente novamente.',
+      details: allErrors 
+    }),
+    { status: 503, headers: corsHeaders }
+  );
+}
 
----
-
-## Fluxo Detalhado do Código
-
-```text
-1. Receber: brand, model, yearMin, yearMax, state, priceMax
-
-2. Construir URL iCarros:
-   base = "https://www.icarros.com.br/comprar"
-   if state: base += `/${state.toLowerCase()}`
-   else: base += "/brasil"
-   base += `/${brand.toLowerCase()}/${model.toLowerCase()}`
-   if yearMin: base += `?anoini=${yearMin}`
-   if yearMax: base += `&anofim=${yearMax}`
-
-3. Chamar Firecrawl:
-   - URL: url construída acima
-   - formato: json
-   - schema: extração de lista de anúncios
-   - prompt: "Extraia todos os anúncios de carros desta página..."
-
-4. Para cada anúncio extraído:
-   - Gerar ID único
-   - Calcular score básico
-   - Adicionar alertas padrão
-
-5. Retornar lista para o frontend
+// Se algumas funcionaram mas retornaram 0
+if (allListings.length === 0) {
+  return new Response(
+    JSON.stringify({ 
+      vehicles: [],
+      message: 'Nenhum anúncio encontrado para os filtros selecionados.'
+    }),
+    { status: 200, headers: corsHeaders }
+  );
+}
 ```
 
 ---
 
-## Exemplo de Resposta Esperada
+## Fluxo Completo
+
+```text
+1. Receber request: { brand?, model?, yearMin?, yearMax?, state? }
+              ↓
+2. Construir URLs para cada plataforma:
+   - iCarros, Webmotors, OLX, Mercado Livre, Kavak, Seminovos, etc.
+              ↓
+3. Executar scraping em PARALELO (Promise.all)
+              ↓
+4. Para cada resposta bem-sucedida:
+   - Extrair listings do JSON
+   - Normalizar price, mileage, year
+   - Adicionar sourcePlatform
+              ↓
+5. Combinar todos os resultados
+              ↓
+6. Deduplicar anúncios repetidos
+              ↓
+7. Ordenar por relevância (score)
+              ↓
+8. Retornar { vehicles: [...] }
+```
+
+---
+
+## Exemplo de Resposta Final
 
 ```json
 {
   "vehicles": [
     {
-      "id": "icarros-d55261192",
+      "id": "icarros-abc123",
       "brand": "Honda",
       "model": "Civic",
       "year": 2019,
       "price": 98900,
       "mileage": 45000,
-      "location": "Joinville, SC",
-      "imageUrl": "https://img.icarros.com/...",
+      "location": "São Paulo, SP",
+      "imageUrl": "https://img.icarros.com/fotos/...",
+      "sourceUrl": "https://www.icarros.com.br/comprar/.../abc123",
+      "sourcePlatform": "iCarros",
       "score": 7.5,
       "alerts": ["Verificar histórico de manutenção"],
-      "highlights": ["Preço na média do mercado"],
-      "sourceUrl": "https://www.icarros.com.br/comprar/joinville-sc/honda/civic/2019/d55261192",
-      "sourcePlatform": "iCarros"
+      "highlights": ["Preço na média do mercado"]
+    },
+    {
+      "id": "olx-xyz789",
+      "brand": "Honda",
+      "model": "Civic",
+      "year": 2020,
+      "price": 105000,
+      "mileage": 32000,
+      "location": "Curitiba, PR",
+      "imageUrl": "https://img.olx.com.br/...",
+      "sourceUrl": "https://www.olx.com.br/autos/.../xyz789",
+      "sourcePlatform": "OLX",
+      "score": 8.2,
+      "alerts": [],
+      "highlights": ["Baixa quilometragem", "Único dono (verificar)"]
     }
   ]
 }
@@ -161,27 +310,22 @@ Ordem de prioridade:
 
 ---
 
-## Tratamento de Erros
+## Limitações e Considerações
 
-| Cenário | Ação |
-|---------|------|
-| Firecrawl falha | Tentar próxima plataforma |
-| Nenhum anúncio encontrado | Retornar lista vazia com mensagem amigável |
-| Rate limit | Cachear resultados por 5 minutos |
-
----
-
-## Limitações
-
-- Dependência do Firecrawl funcionar corretamente
-- Sites podem mudar estrutura HTML
-- Pode haver delay de 3-5 segundos por plataforma
+| Aspecto | Detalhes |
+|---------|----------|
+| **Tempo de resposta** | 5-10 segundos (scraping paralelo de 6+ sites) |
+| **Rate limits** | Firecrawl tem limites; scraping paralelo consome mais créditos |
+| **Estrutura HTML** | Sites podem mudar layout e quebrar extração |
+| **Disponibilidade** | Alguns sites podem bloquear temporariamente |
 
 ---
 
-## Próximos Passos após Aprovação
+## Próximos Passos
 
-1. Reescrever a Edge Function `search-vehicles` com novo fluxo
-2. Testar busca por "Honda Civic" para validar
-3. Expandir para outras plataformas se necessário
+1. Reescrever `search-vehicles` com suporte multi-plataforma
+2. Testar busca por "Civic" (sem marca) 
+3. Testar busca por "Honda Civic"
+4. Verificar se imagens, preços e links estão corretos
+5. Monitorar logs para ajustar prompts de extração por plataforma
 
