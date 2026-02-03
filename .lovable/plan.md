@@ -1,336 +1,373 @@
 
-# Plano: Redesign Visual da Pagina de Analise
+# Plano de Reformulacao Visual - OK Car
 
-## Visao Geral
+## Diagnostico Atual
 
-Transformar a interface atual das tabs de Riscos, Problemas, Custos e Seguro em um layout moderno, dinamico e profissional, mantendo todas as informacoes existentes mas elevando significativamente a hierarquia visual e usabilidade.
+Com base no feedback do cliente Edu, identificamos tres areas principais de melhoria:
 
----
-
-## Diagnostico do Layout Atual
-
-| Aspecto | Problema Identificado |
-|---------|----------------------|
-| Tabs | Compactas, sem destaque visual para o conteudo ativo |
-| Cards de conteudo | Layout "chapado", apenas Markdown renderizado sem estrutura |
-| Hierarquia | Todas as informacoes parecem ter o mesmo peso visual |
-| Espacamento | Denso, sem respiro entre secoes |
-| Indicadores visuais | Ausencia de badges de criticidade ou status |
-| Responsividade | Basica, nao otimizada para diferentes tamanhos |
+| Area | Problema Atual | Solucao Proposta |
+|------|----------------|------------------|
+| Cores | Fundo "cor de gelo" que apaga informacoes | Tema escuro padrao com fundo preto/azul escuro |
+| Escala | Elementos muito proximos (sensacao de zoom) | Maior espacamento e tipografia otimizada |
+| Destaque | Cards de veiculos nao "saltam" na tela | Cards com bordas iluminadas e contraste forte |
 
 ---
 
-## Novas Estruturas Visuais Propostas
+## 1. Nova Paleta de Cores (Tema Escuro Padrao)
 
-### 1. Header Visual por Secao
+### Cores Principais
 
-Cada tab tera um header visual distintivo com:
-- Icone grande em destaque com background colorido
-- Titulo principal e subtitulo explicativo
-- Badge de status geral (ex: "3 alertas", "Custo medio")
+| Token | Valor Atual (Claro) | Novo Valor (Escuro) | Uso |
+|-------|---------------------|---------------------|-----|
+| background | #F5F7FA (gelo) | #0A0E14 (preto profundo) | Fundo geral |
+| foreground | #1A2B48 (navy) | #FFFFFF (branco) | Textos principais |
+| card | #FFFFFF | #141B24 (azul navy escuro) | Cards e containers |
+| card-foreground | #1A2B48 | #F0F4F8 (branco suave) | Textos em cards |
+| accent | #2ECC71 (verde) | #2ECC71 (verde - mantido) | CTAs e destaques positivos |
+| primary | #1A2B48 (navy) | #3B82F6 (azul royal) | Botoes primarios |
+| warning | #F1C40F (amarelo) | #F1C40F (amarelo - mantido) | Itens de atencao |
+| muted | #F5F5F5 | #1E293B (slate escuro) | Backgrounds secundarios |
 
-```text
-+----------------------------------------------------------+
-|  [Icon]   ANALISE DE RISCOS                              |
-|           Avaliacao detalhada de sinais de alerta        |
-|                                          [Badge: 3 alertas]
-+----------------------------------------------------------+
-```
+### Arquivo: `src/index.css`
 
-### 2. Cards de Insight com Criticidade
-
-Em vez de apenas Markdown corrido, organizar em cards individuais:
-
-```text
-+------------------------+  +------------------------+
-|  [!] ALERTA            |  |  [i] INFORMACAO        |
-|  Preco abaixo mercado  |  |  Quilometragem ok      |
-|  R$ 15k abaixo media   |  |  Compativel com ano    |
-|  [Ver detalhes]        |  |                        |
-+------------------------+  +------------------------+
-```
-
-### 3. Grid Responsivo
-
-Desktop: 2-3 colunas lado a lado
-Tablet: 2 colunas
-Mobile: 1 coluna empilhada
-
-### 4. Indicadores Visuais de Nivel
-
-| Nivel | Cor | Uso |
-|-------|-----|-----|
-| Critico | Vermelho | Riscos altos, problemas graves |
-| Atencao | Amarelo | Alertas moderados |
-| Positivo | Verde | Pontos favoraveis |
-| Neutro | Azul | Informacoes gerais |
+Mudancas principais:
+- Substituir `:root` pelos novos valores escuros como padrao
+- Criar nova classe `.light` para modo claro alternativo
+- Ajustar gradientes para funcionar em fundo escuro
+- Adicionar variaveis para "glow effects" nos cards
 
 ---
 
-## Reestruturacao por Secao
+## 2. Integracao da Logo Oficial
 
-### Secao: Riscos
+### Arquivo de Logo
 
-**Layout Novo:**
-```text
-+------------------------------------------------------------------+
-|  [AlertTriangle]  ANALISE DE RISCOS                              |
-|                   Avaliacao de confiabilidade do anuncio         |
-+------------------------------------------------------------------+
+A logo sera copiada para `src/assets/okcar-logo.png` e importada nos componentes.
 
-+-- Cards de Risco --+     +-- Cards de Risco --+
-| CRITICO            |     | ATENCAO            |
-| [Badge Vermelho]   |     | [Badge Amarelo]    |
-| Preco muito baixo  |     | Fotos insuficientes|
-| Diferenca de R$ 20k|     | Apenas 3 fotos     |
-+--------------------+     +--------------------+
+### Componentes Afetados
 
-+-- Resumo de Riscos --+
-| Score: 6.5/10 | 2 criticos | 1 atencao | 3 ok |
-+--------------------+
+| Componente | Mudanca |
+|------------|---------|
+| `Header.tsx` | Substituir bloco "OK" pela logo oficial em branco |
+| `Footer.tsx` | Adicionar logo oficial no footer |
+| `Index.tsx` | Usar logo na hero section |
+
+### Implementacao no Header
+
 ```
+Antes:
++----------+
+|    OK    |  OK Car
++----------+
 
-**Melhorias:**
-- Agrupamento por criticidade (critico, atencao, positivo)
-- Cards individuais com nivel visual
-- Resumo numerico de riscos
-
-### Secao: Problemas
-
-**Layout Novo:**
-```text
-+------------------------------------------------------------------+
-|  [Wrench]  PROBLEMAS COMUNS DO MODELO                            |
-|            Baseado em dados de proprietarios e mecanicos         |
-+------------------------------------------------------------------+
-
-+-- Categoria: Motor --+
-| [!] Correia dentada  | Custo: R$ 800-1.200  | Freq: Alta |
-| [!] Sensor MAP       | Custo: R$ 300-500    | Freq: Media|
-+-----------------------+
-
-+-- Categoria: Suspensao --+
-| [i] Buchas            | Custo: R$ 400-600   | Freq: Normal|
-+---------------------------+
-
-+-- Recalls Conhecidos --+
-| [Badge] Recall 2019   | Airbag - Verificado |
-+-------------------------+
-```
-
-**Melhorias:**
-- Organizacao por categoria (Motor, Suspensao, Eletrica)
-- Indicador de frequencia e custo estimado
-- Secao separada para Recalls
-
-### Secao: Custos
-
-**Layout Novo:**
-```text
-+------------------------------------------------------------------+
-|  [DollarSign]  CUSTO DE MANUTENCAO ESTIMADO                      |
-|                Projecao anual baseada no modelo e ano            |
-+------------------------------------------------------------------+
-
-+-- Resumo de Custos --+
-| CUSTO ANUAL ESTIMADO |
-|     R$ 4.500 - 6.200 |
-| [Comparado: Medio]   |
-+-----------------------+
-
-+-- Detalhamento --+
-| Revisao programada      | R$ 800/ano   | [Badge: Obrigatorio] |
-| Pecas de desgaste       | R$ 1.200/ano | [Badge: Estimado]    |
-| Imprevistos             | R$ 1.500/ano | [Badge: Reserva]     |
-+-------------------------------------------------------------+
-
-+-- Comparativo Segmento --+
-| Este modelo: R$ 5.350    |
-| Media segmento: R$ 4.800 |
-| [Barra visual comparativa]
-+---------------------------+
-```
-
-**Melhorias:**
-- Destaque para custo total anual
-- Detalhamento em tabela organizada
-- Comparativo visual com segmento
-
-### Secao: Seguro
-
-**Layout Novo:**
-```text
-+------------------------------------------------------------------+
-|  [Shield]  ESTIMATIVA DE SEGURO                                  |
-|            Valores aproximados para perfil padrao                |
-+------------------------------------------------------------------+
-
-+-- Faixa de Preco --+
-| SEGURO ANUAL       |
-| R$ 2.800 - 4.500   |
-| [Badge: Medio]     |
-+--------------------+
-
-+-- Fatores que Influenciam --+
-| [+] Ano recente         | Reduz premio   |
-| [-] Modelo visado       | Aumenta premio |
-| [=] Regiao              | Neutro         |
-+-----------------------------+
-
-+-- Dicas para Economizar --+
-| - Rastreador pode reduzir 15% |
-| - Franquia maior reduz 20%    |
-+-------------------------------+
-```
-
-**Melhorias:**
-- Destaque visual para faixa de preco
-- Lista de fatores com impacto visual
-- Secao de dicas praticas
-
----
-
-## Componentes Novos a Criar
-
-| Componente | Descricao |
-|------------|-----------|
-| `InsightCard` | Card com nivel de criticidade, icone e conteudo |
-| `SectionHeader` | Header visual para cada secao |
-| `CostSummary` | Card de resumo de custos com barra comparativa |
-| `FactorList` | Lista de fatores com indicadores +/-/= |
-
----
-
-## Arquivos a Modificar
-
-| Arquivo | Mudanca |
-|---------|---------|
-| `src/pages/VehicleAnalysis.tsx` | Refatorar layout das tabs |
-| `src/components/InsightCard.tsx` | Novo componente para cards de insight |
-| `src/components/SectionHeader.tsx` | Novo componente para headers de secao |
-
----
-
-## Melhorias de Estilo CSS
-
-### Novas Classes Utilitarias
-
-```css
-/* Cards com nivel de criticidade */
-.insight-card-critical { border-left: 4px solid hsl(var(--destructive)); }
-.insight-card-warning { border-left: 4px solid hsl(var(--warning)); }
-.insight-card-success { border-left: 4px solid hsl(var(--success)); }
-.insight-card-info { border-left: 4px solid hsl(var(--primary)); }
-
-/* Header de secao */
-.section-header { 
-  background: linear-gradient(to right, hsl(var(--muted)), transparent);
-}
+Depois:
+[Imagem da logo oficial em branco] OK Car
+(altura: 40-48px, proporcional)
 ```
 
 ---
 
-## Grid Responsivo
+## 3. Ajustes de Layout e Escala
 
-```text
-Desktop (>1024px):
-+------------+  +------------+  +------------+
-|   Card 1   |  |   Card 2   |  |   Card 3   |
-+------------+  +------------+  +------------+
+### Problema: "Zoom excessivo"
 
-Tablet (768-1024px):
-+------------+  +------------+
-|   Card 1   |  |   Card 2   |
-+------------+  +------------+
-|   Card 3   |
-+------------+
+Causas identificadas:
+- Container muito estreito (max 1280px)
+- Fontes grandes demais em algumas areas
+- Espacamentos insuficientes
 
-Mobile (<768px):
-+------------+
-|   Card 1   |
-+------------+
-|   Card 2   |
-+------------+
-|   Card 3   |
-+------------+
-```
-
----
-
-## Tipografia Melhorada
+### Solucoes
 
 | Elemento | Antes | Depois |
 |----------|-------|--------|
-| Titulo de secao | text-lg font-semibold | text-xl font-bold tracking-tight |
-| Subtitulo | Ausente | text-sm text-muted-foreground |
-| Label de card | text-sm | text-xs uppercase tracking-wide |
-| Valor destaque | text-base | text-2xl font-bold |
+| Container max-width | 1280px | 1400px |
+| h1 (hero) | text-4xl/5xl/6xl | text-3xl/4xl/5xl |
+| Cards grid gap | gap-4 | gap-6 |
+| Page padding | py-8 | py-10 |
+| Section spacing | py-20 | py-16 (mais consistente) |
+
+### Arquivos Afetados
+
+- `tailwind.config.ts` - Ajustar container screens
+- `src/index.css` - Reduzir escala de headings
+- Todas as paginas - Aumentar gaps e paddings
 
 ---
 
-## Implementacao Tecnica
+## 4. Cards de Veiculos com Destaque
 
-### Estrutura do InsightCard
+### Novo Design do VehicleCard
 
-```typescript
-interface InsightCardProps {
-  level: "critical" | "warning" | "success" | "info";
-  title: string;
-  description: string;
-  details?: string;
-  metric?: { label: string; value: string };
+```
++------------------------------------------+
+|  [Imagem do Veiculo - aspect-video]      |
+|  +------------------------------------+  |
+|  |                                    |  |
+|  +------------------------------------+  |
+|  Borda sutil com glow verde ou azul      |
++------------------------------------------+
+|  HONDA CIVIC 2020                        |
+|  R$ 98.000                  [Score 8.2]  |
+|                                          |
+|  2020 | 45.000 km | SP                   |
+|  [Badge: Preco justo] [Badge: Unico dono]|
+|                                          |
+|  [Comparar]  [Ver Analise]  [Ver]        |
++------------------------------------------+
+```
+
+### Melhorias Visuais
+
+1. **Borda com Glow**
+   - Score >= 8: borda verde com glow sutil
+   - Score 6-8: borda azul com glow sutil
+   - Score < 6: borda amarela/vermelha
+
+2. **Fundo do Card**
+   - Background: #141B24 (navy escuro)
+   - Hover: leve clareamento (#1A2432)
+
+3. **Imagem do Veiculo**
+   - Maior contraste com overlay gradiente escuro
+   - Badge da plataforma mais visivel
+
+### Arquivo: `src/components/VehicleCard.tsx`
+
+```
+Adicionar:
+- className com ring/glow baseado no score
+- Background escuro explicito
+- Bordas arredondadas mais suaves
+- Sombra colorida baseada no score
+```
+
+---
+
+## 5. Mudancas por Modulo/Pagina
+
+### 5.1 Index.tsx (Home)
+
+| Secao | Mudanca |
+|-------|---------|
+| Hero | Fundo escuro gradiente, logo no topo, texto branco |
+| Features | Cards com fundo navy escuro e icones verdes |
+| Benefits | Grid com mais espacamento, numeros em verde |
+| CTA | Manter gradiente navy, ajustar contraste |
+
+### 5.2 Header.tsx
+
+| Elemento | Mudanca |
+|----------|---------|
+| Background | Fundo translucido escuro com backdrop-blur |
+| Logo | Imagem oficial em branco |
+| Links | Texto branco/cinza claro, hover verde |
+| Botoes | Primary em azul, accent em verde |
+
+### 5.3 Footer.tsx
+
+| Elemento | Mudanca |
+|----------|---------|
+| Background | Fundo navy mais escuro que o body |
+| Logo | Imagem oficial reduzida |
+| Links | Cinza claro com hover verde |
+| Border | Borda sutil em #1E293B |
+
+### 5.4 SearchVehicles.tsx
+
+| Elemento | Mudanca |
+|----------|---------|
+| Page background | Remover bg-muted/30, usar background padrao |
+| Filtros sidebar | Card escuro com inputs estilizados |
+| Grid de resultados | Gap aumentado, cards com glow |
+| Estado vazio | Icones verdes, texto claro |
+
+### 5.5 VehicleAnalysis.tsx
+
+| Elemento | Mudanca |
+|----------|---------|
+| Header do veiculo | Card escuro com imagem em destaque |
+| Score section | Background gradiente escuro |
+| Tabs | Bordas mais visiveis, indicador verde |
+| Checklist | Checkboxes verdes |
+
+### 5.6 CompareVehicles.tsx
+
+| Elemento | Mudanca |
+|----------|---------|
+| Grid de comparacao | Cards escuros lado a lado |
+| Metrica vencedora | Highlight em verde |
+| Badge "Melhor" | Verde vibrante |
+
+### 5.7 PlateSearch.tsx
+
+| Elemento | Mudanca |
+|----------|---------|
+| Input de placa | Fundo escuro, borda verde no focus |
+| Resultados | Cards escuros com dados em branco |
+| Timeline | Indicadores coloridos mais visiveis |
+
+---
+
+## 6. Componentes UI Afetados
+
+### 6.1 Card (`src/components/ui/card.tsx`)
+
+- Background padrao escuro
+- Bordas sutis em slate-700
+- Hover states mais pronunciados
+
+### 6.2 Button (`src/components/ui/button.tsx`)
+
+- Primary: azul royal (#3B82F6)
+- Secondary: slate escuro
+- Accent/Success: verde (#2ECC71)
+- Destructive: vermelho mantido
+
+### 6.3 Input (`src/components/ui/input.tsx`)
+
+- Background: #1E293B (slate escuro)
+- Border: #334155 (slate-600)
+- Focus: ring verde
+- Placeholder: cinza medio
+
+### 6.4 Select (`src/components/ui/select.tsx`)
+
+- Mesmo estilo dos inputs
+- Dropdown escuro
+- Items com hover verde suave
+
+### 6.5 Badge (`src/components/ui/badge.tsx`)
+
+- Manter esquema de cores semanticas
+- Aumentar levemente opacidade para contraste
+
+### 6.6 StatusBadge (`src/components/StatusBadge.tsx`)
+
+- Ajustar backgrounds para modo escuro
+- Success: verde mais vibrante
+- Warning: amarelo mantido
+- Danger: vermelho mantido
+
+### 6.7 RiskGauge (`src/components/RiskGauge.tsx`)
+
+- Aumentar contraste das cores
+- Texto do score em branco
+- Background do gauge em #1E293B
+
+---
+
+## 7. Arquivos a Modificar
+
+### Ordem de Implementacao
+
+| Prioridade | Arquivo | Descricao |
+|------------|---------|-----------|
+| 1 | `src/index.css` | Nova paleta de cores escuras |
+| 2 | `tailwind.config.ts` | Ajustar container e espacamentos |
+| 3 | `src/assets/okcar-logo.png` | Copiar logo oficial |
+| 4 | `src/components/Header.tsx` | Integrar logo e tema escuro |
+| 5 | `src/components/Footer.tsx` | Integrar logo e tema escuro |
+| 6 | `src/components/VehicleCard.tsx` | Cards com glow e destaque |
+| 7 | `src/pages/Index.tsx` | Hero e secoes com tema escuro |
+| 8 | `src/pages/SearchVehicles.tsx` | Filtros e grid escuros |
+| 9 | `src/pages/VehicleAnalysis.tsx` | Pagina de analise escura |
+| 10 | `src/pages/CompareVehicles.tsx` | Comparacao com tema escuro |
+| 11 | `src/pages/PlateSearch.tsx` | Consulta de placa escura |
+| 12 | `src/components/ui/card.tsx` | Card base escuro |
+| 13 | `src/components/ui/button.tsx` | Botoes ajustados |
+| 14 | `src/components/ui/input.tsx` | Inputs escuros |
+| 15 | `src/components/StatusBadge.tsx` | Badges com contraste |
+| 16 | `src/components/RiskGauge.tsx` | Gauge com contraste |
+
+---
+
+## 8. Resultado Visual Esperado
+
+### Antes vs Depois
+
+```
+ANTES (Tema Claro):
++------------------------------------------+
+|  Fundo: #F5F7FA (gelo)                   |
+|  Cards: #FFFFFF (branco)                 |
+|  Texto: #1A2B48 (navy escuro)            |
+|  Fotos de carros "apagadas"              |
+|  Elementos muito proximos                |
++------------------------------------------+
+
+DEPOIS (Tema Escuro):
++------------------------------------------+
+|  Fundo: #0A0E14 (preto profundo)         |
+|  Cards: #141B24 (navy escuro) + glow     |
+|  Texto: #FFFFFF (branco)                 |
+|  Fotos de carros em DESTAQUE             |
+|  Espacamento confortavel                 |
+|  Logo oficial no topo                    |
++------------------------------------------+
+```
+
+### Paleta Visual Final
+
+```
+Preto Profundo     Navy Escuro      Azul Royal       Verde Emerald     Amarelo Alerta
+#0A0E14            #141B24          #3B82F6          #2ECC71           #F1C40F
+[Background]       [Cards]          [Primary]        [Success/CTA]     [Warning]
+```
+
+---
+
+## 9. Detalhes Tecnicos de CSS
+
+### Novas Variaveis CSS
+
+```css
+:root {
+  /* Background escuro por padrao */
+  --background: 220 20% 4%;
+  --foreground: 0 0% 100%;
+  
+  /* Cards navy escuro */
+  --card: 215 35% 11%;
+  --card-foreground: 210 20% 95%;
+  
+  /* Glow effects */
+  --glow-success: 145 63% 49% / 0.3;
+  --glow-warning: 48 90% 50% / 0.3;
+  --glow-primary: 217 91% 60% / 0.3;
 }
 ```
 
-### Estrutura do SectionHeader
+### Classes Utilitarias Novas
 
-```typescript
-interface SectionHeaderProps {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  badge?: { label: string; variant: "success" | "warning" | "danger" };
+```css
+/* Glow para cards de veiculo */
+.card-glow-success {
+  box-shadow: 0 0 20px hsl(var(--glow-success));
+}
+
+.card-glow-warning {
+  box-shadow: 0 0 20px hsl(var(--glow-warning));
+}
+
+/* Gradiente escuro para hero */
+.gradient-dark {
+  background: linear-gradient(180deg, #0A0E14 0%, #141B24 100%);
 }
 ```
 
 ---
 
-## Parsing do Markdown para Cards
+## 10. Checklist de Validacao
 
-A IA retorna Markdown estruturado. Vamos criar um parser que:
-1. Identifica secoes pelo cabecalho (## ou ###)
-2. Extrai pontos criticos vs informativos
-3. Renderiza em cards separados mantendo a formatacao
+Apos implementacao, verificar:
 
-```typescript
-function parseAnalysisMarkdown(markdown: string): AnalysisSection[] {
-  // Divide por ## headers
-  // Identifica keywords de risco (ALERTA, ATENCAO, CRITICO)
-  // Retorna array de secoes estruturadas
-}
-```
-
----
-
-## Resultado Visual Esperado
-
-| Antes | Depois |
-|-------|--------|
-| Markdown corrido sem estrutura | Cards organizados por criticidade |
-| Tabs simples | Headers visuais ricos |
-| Hierarquia plana | Destaque claro para informacoes importantes |
-| Espacamento denso | Respiro visual com gap-6 |
-| Sem indicadores de nivel | Badges e bordas coloridas |
-| Layout estatico | Grid responsivo fluido |
-
----
-
-## Resumo das Principais Melhorias
-
-1. **Agrupamento por criticidade** - Riscos organizados visualmente por gravidade
-2. **Cards estruturados** - Informacoes em blocos bem definidos com bordas e sombras
-3. **Headers de secao** - Cada tab com header visual distintivo
-4. **Indicadores de status** - Badges coloridos para niveis de alerta
-5. **Comparativos visuais** - Barras e graficos simples para custos
-6. **Grid responsivo** - Layout adaptado para desktop, tablet e mobile
-7. **Tipografia hierarquica** - Titulos, subtitulos e detalhes bem diferenciados
+- [ ] Logo oficial visivel no Header e Footer
+- [ ] Fundo escuro em todas as paginas
+- [ ] Textos legiveis (branco/verde sobre escuro)
+- [ ] Cards de veiculos com destaque visual (glow)
+- [ ] Imagens de carros "saltando" na tela
+- [ ] Espacamento confortavel (sem sensacao de zoom)
+- [ ] Amarelo apenas para alertas/atencao
+- [ ] Verde para positivo/CTA
+- [ ] Azul para elementos neutros/interativos
+- [ ] Responsividade mantida em mobile/tablet/desktop
