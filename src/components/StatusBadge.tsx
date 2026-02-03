@@ -11,10 +11,10 @@ interface StatusBadgeProps {
 }
 
 const variantStyles: Record<BadgeVariant, string> = {
-  success: "bg-success/10 text-success border-success/20",
-  warning: "bg-warning/10 text-warning-foreground border-warning/30",
-  danger: "bg-destructive/10 text-destructive border-destructive/20",
-  info: "bg-primary/10 text-primary border-primary/20",
+  success: "bg-success/20 text-success border-success/30",
+  warning: "bg-warning/20 text-warning border-warning/30",
+  danger: "bg-destructive/20 text-destructive border-destructive/30",
+  info: "bg-primary/20 text-primary border-primary/30",
 };
 
 const variantIcons: Record<BadgeVariant, React.ReactNode> = {

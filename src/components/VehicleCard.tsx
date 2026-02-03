@@ -10,7 +10,7 @@ import { useState } from "react";
 
 export interface VehicleData {
   id: string;
-  title?: string; // Original listing title
+  title?: string;
   brand: string;
   model: string;
   year: number;
@@ -53,19 +53,19 @@ const formatMileage = (km: number | null) => {
 const getBrandGradient = (brand: string) => {
   const brandLower = brand.toLowerCase();
   const brandColors: Record<string, string> = {
-    honda: "from-red-500/20 to-red-600/30",
-    toyota: "from-red-600/20 to-gray-500/30",
-    volkswagen: "from-blue-500/20 to-blue-600/30",
-    chevrolet: "from-yellow-500/20 to-yellow-600/30",
-    ford: "from-blue-600/20 to-blue-700/30",
-    fiat: "from-red-500/20 to-red-400/30",
-    hyundai: "from-blue-400/20 to-blue-500/30",
-    jeep: "from-green-600/20 to-green-700/30",
-    nissan: "from-red-500/20 to-gray-500/30",
-    renault: "from-yellow-400/20 to-yellow-500/30",
-    bmw: "from-blue-500/20 to-white/20",
-    mercedes: "from-gray-400/20 to-gray-600/30",
-    audi: "from-gray-500/20 to-red-500/20",
+    honda: "from-red-500/30 to-red-600/40",
+    toyota: "from-red-600/30 to-gray-500/40",
+    volkswagen: "from-blue-500/30 to-blue-600/40",
+    chevrolet: "from-yellow-500/30 to-yellow-600/40",
+    ford: "from-blue-600/30 to-blue-700/40",
+    fiat: "from-red-500/30 to-red-400/40",
+    hyundai: "from-blue-400/30 to-blue-500/40",
+    jeep: "from-green-600/30 to-green-700/40",
+    nissan: "from-red-500/30 to-gray-500/40",
+    renault: "from-yellow-400/30 to-yellow-500/40",
+    bmw: "from-blue-500/30 to-white/30",
+    mercedes: "from-gray-400/30 to-gray-600/40",
+    audi: "from-gray-500/30 to-red-500/30",
   };
   
   for (const [key, gradient] of Object.entries(brandColors)) {
@@ -73,7 +73,15 @@ const getBrandGradient = (brand: string) => {
       return gradient;
     }
   }
-  return "from-muted/50 to-muted";
+  return "from-muted/60 to-muted/80";
+};
+
+// Get glow class based on score
+const getScoreGlowClass = (score: number) => {
+  if (score >= 8) return "card-glow-success";
+  if (score >= 6) return "card-glow-primary";
+  if (score >= 4) return "card-glow-warning";
+  return "card-glow-danger";
 };
 
 export function VehicleCard({
@@ -96,17 +104,17 @@ export function VehicleCard({
   const getPlatformColor = (platform?: string | null) => {
     switch (platform?.toLowerCase()) {
       case "olx":
-        return "bg-purple-500/10 text-purple-600 border-purple-500/30";
+        return "bg-purple-500/20 text-purple-300 border-purple-500/40";
       case "webmotors":
-        return "bg-orange-500/10 text-orange-600 border-orange-500/30";
+        return "bg-orange-500/20 text-orange-300 border-orange-500/40";
       case "icarros":
-        return "bg-blue-500/10 text-blue-600 border-blue-500/30";
+        return "bg-blue-500/20 text-blue-300 border-blue-500/40";
       case "kavak":
-        return "bg-teal-500/10 text-teal-600 border-teal-500/30";
+        return "bg-teal-500/20 text-teal-300 border-teal-500/40";
       case "mercado livre":
-        return "bg-yellow-500/10 text-yellow-700 border-yellow-500/30";
+        return "bg-yellow-500/20 text-yellow-300 border-yellow-500/40";
       default:
-        return "bg-muted text-muted-foreground border-muted-foreground/30";
+        return "bg-muted text-muted-foreground border-border";
     }
   };
 
@@ -115,24 +123,24 @@ export function VehicleCard({
 
   if (isLoading) {
     return (
-      <Card className={cn("overflow-hidden", className)}>
+      <Card className={cn("overflow-hidden bg-card border-border", className)}>
         <div className="relative aspect-video">
-          <Skeleton className="w-full h-full" />
+          <Skeleton className="w-full h-full bg-muted" />
         </div>
         <CardHeader className="pb-2">
-          <Skeleton className="h-5 w-3/4" />
-          <Skeleton className="h-8 w-1/2 mt-1" />
+          <Skeleton className="h-5 w-3/4 bg-muted" />
+          <Skeleton className="h-8 w-1/2 mt-1 bg-muted" />
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-32 col-span-2" />
+            <Skeleton className="h-4 w-16 bg-muted" />
+            <Skeleton className="h-4 w-20 bg-muted" />
+            <Skeleton className="h-4 w-32 col-span-2 bg-muted" />
           </div>
         </CardContent>
         <CardFooter className="gap-2 pt-0">
-          <Skeleton className="h-8 flex-1" />
-          <Skeleton className="h-8 flex-1" />
+          <Skeleton className="h-8 flex-1 bg-muted" />
+          <Skeleton className="h-8 flex-1 bg-muted" />
         </CardFooter>
       </Card>
     );
@@ -141,7 +149,8 @@ export function VehicleCard({
   return (
     <Card
       className={cn(
-        "overflow-hidden transition-all duration-200 hover:shadow-card",
+        "overflow-hidden transition-all duration-300 bg-card border-border hover:border-accent/50",
+        getScoreGlowClass(vehicle.score),
         isSelected && "ring-2 ring-accent",
         className
       )}
@@ -159,7 +168,7 @@ export function VehicleCard({
               src={vehicle.imageUrl!}
               alt={`${vehicle.brand} ${vehicle.model} ${vehicle.year}`}
               className={cn(
-                "w-full h-full object-cover transition-all duration-200",
+                "w-full h-full object-cover transition-all duration-300",
                 vehicle.sourceUrl && "cursor-pointer hover:scale-105",
                 imageLoading && "opacity-0"
               )}
@@ -180,7 +189,7 @@ export function VehicleCard({
             )}
             onClick={handleImageClick}
           >
-            <div className="bg-background/60 backdrop-blur-sm rounded-full p-4">
+            <div className="bg-background/80 backdrop-blur-sm rounded-full p-4">
               {imageError ? (
                 <ImageOff className="w-8 h-8 text-muted-foreground" />
               ) : (
@@ -188,7 +197,7 @@ export function VehicleCard({
               )}
             </div>
             <div className="text-center px-4">
-              <p className="text-sm font-medium text-foreground/80">
+              <p className="text-sm font-medium text-foreground/90">
                 {vehicle.brand} {vehicle.model}
               </p>
               {vehicle.sourceUrl && (
@@ -206,7 +215,7 @@ export function VehicleCard({
           <div className="absolute top-3 left-3">
             <Badge 
               variant="outline" 
-              className={cn("text-xs font-medium", getPlatformColor(vehicle.sourcePlatform))}
+              className={cn("text-xs font-medium backdrop-blur-sm", getPlatformColor(vehicle.sourcePlatform))}
             >
               {vehicle.sourcePlatform}
             </Badge>
@@ -214,13 +223,13 @@ export function VehicleCard({
         )}
         
         {/* Score overlay */}
-        <div className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm rounded-lg p-2">
+        <div className="absolute top-3 right-3 bg-background/95 backdrop-blur-sm rounded-lg p-2 border border-border/50">
           <RiskGauge score={vehicle.score} size="sm" showLabel={false} />
         </div>
 
-        {/* Click to view hint - only show when image is loaded */}
+        {/* Click to view hint */}
         {vehicle.sourceUrl && hasValidImage && !imageLoading && (
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2 opacity-0 hover:opacity-100 transition-opacity">
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 opacity-0 hover:opacity-100 transition-opacity">
             <span className="text-white text-xs flex items-center gap-1 justify-center">
               <ExternalLink className="w-3 h-3" />
               Clique para ver anúncio original
@@ -232,7 +241,7 @@ export function VehicleCard({
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="font-semibold text-lg leading-tight">
+            <h3 className="font-semibold text-lg leading-tight text-foreground">
               {vehicle.title || `${vehicle.brand} ${vehicle.model}`}
             </h3>
             <p className="text-2xl font-bold text-accent">
@@ -251,7 +260,7 @@ export function VehicleCard({
           </div>
           <div className={cn(
             "flex items-center gap-2",
-            hasMileage ? "text-muted-foreground" : "text-amber-600"
+            hasMileage ? "text-muted-foreground" : "text-warning"
           )}>
             <Gauge className="w-4 h-4" />
             <span className={cn(!hasMileage && "text-xs")}>
@@ -283,14 +292,14 @@ export function VehicleCard({
         <Button
           variant="outline"
           size="sm"
-          className="flex-1"
+          className="flex-1 border-border hover:bg-muted hover:text-foreground"
           onClick={() => onCompare?.(vehicle)}
         >
           Comparar
         </Button>
         <Button
           size="sm"
-          className="flex-1"
+          className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground"
           onClick={() => onViewDetails?.(vehicle)}
         >
           Ver Análise
@@ -299,7 +308,7 @@ export function VehicleCard({
           <Button
             variant="secondary"
             size="sm"
-            className="gap-1 font-medium"
+            className="gap-1 font-medium bg-secondary hover:bg-secondary/80"
             asChild
           >
             <a href={vehicle.sourceUrl} target="_blank" rel="noopener noreferrer">

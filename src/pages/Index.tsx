@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RiskGauge } from "@/components/RiskGauge";
 import { StatusBadge } from "@/components/StatusBadge";
+import okcarLogo from "@/assets/okcar-logo.png";
 import {
   Search,
   ClipboardList,
@@ -23,7 +24,7 @@ const features = [
     description:
       "Encontre anúncios em múltiplas plataformas com análise automática de confiabilidade.",
     href: "/buscar",
-    color: "bg-primary/10 text-primary",
+    color: "bg-primary/20 text-primary",
   },
   {
     icon: ClipboardList,
@@ -31,7 +32,7 @@ const features = [
     description:
       "Compare até 3 veículos lado a lado com métricas inteligentes e recomendação clara.",
     href: "/comparar",
-    color: "bg-accent/10 text-accent",
+    color: "bg-accent/20 text-accent",
   },
   {
     icon: Car,
@@ -39,7 +40,7 @@ const features = [
     description:
       "Verifique o histórico completo do veículo antes de fechar negócio.",
     href: "/consulta-placa",
-    color: "bg-warning/10 text-warning-foreground",
+    color: "bg-warning/20 text-warning",
   },
 ];
 
@@ -66,12 +67,12 @@ const benefits = [
 
 export default function Index() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-background">
       <Header />
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-primary/5 to-background py-20 lg:py-28">
+        <section className="relative overflow-hidden gradient-dark py-20 lg:py-28">
           <div className="container">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div className="space-y-8">
@@ -93,24 +94,24 @@ export default function Index() {
                 </p>
 
                 <div className="flex flex-wrap gap-4">
-                  <Button size="lg" asChild>
+                  <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground" asChild>
                     <Link to="/buscar">
                       Começar Análise Gratuita
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </Link>
                   </Button>
-                  <Button size="lg" variant="outline" asChild>
+                  <Button size="lg" variant="outline" className="border-border hover:bg-muted" asChild>
                     <Link to="/assinatura">Ver Planos</Link>
                   </Button>
                 </div>
 
                 <div className="flex items-center gap-6 pt-4">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CheckCircle className="w-4 h-4 text-success" />
+                    <CheckCircle className="w-4 h-4 text-accent" />
                     Sem cartão de crédito
                   </div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CheckCircle className="w-4 h-4 text-success" />
+                    <CheckCircle className="w-4 h-4 text-accent" />
                     Resultados em segundos
                   </div>
                 </div>
@@ -118,12 +119,12 @@ export default function Index() {
 
               {/* Demo card */}
               <div className="relative lg:pl-8">
-                <Card className="shadow-soft max-w-md mx-auto">
+                <Card className="shadow-card max-w-md mx-auto bg-card border-border">
                   <CardContent className="p-6 space-y-6">
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="text-sm text-muted-foreground">Exemplo de análise</p>
-                        <h3 className="text-lg font-semibold">Honda Civic 2020</h3>
+                        <h3 className="text-lg font-semibold text-foreground">Honda Civic 2020</h3>
                         <p className="text-2xl font-bold text-accent">R$ 98.000</p>
                       </div>
                       <RiskGauge score={8.2} size="sm" />
@@ -139,7 +140,7 @@ export default function Index() {
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t">
+                    <div className="pt-4 border-t border-border">
                       <p className="text-sm text-muted-foreground">
                         <strong className="text-foreground">Recomendação:</strong> Veículo com bom
                         custo-benefício. Verifique documentação e histórico de manutenção.
@@ -149,17 +150,17 @@ export default function Index() {
                 </Card>
 
                 {/* Decorative elements */}
-                <div className="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-accent/5 rounded-full blur-3xl" />
+                <div className="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
               </div>
             </div>
           </div>
         </section>
 
         {/* Features Section */}
-        <section className="py-20 bg-muted/30">
+        <section className="py-20 bg-muted/20">
           <div className="container">
             <div className="text-center max-w-2xl mx-auto mb-12">
-              <h2>Tudo que você precisa para uma compra segura</h2>
+              <h2 className="text-foreground">Tudo que você precisa para uma compra segura</h2>
               <p className="text-muted-foreground mt-4">
                 Ferramentas inteligentes que funcionam a seu favor
               </p>
@@ -171,7 +172,7 @@ export default function Index() {
                 return (
                   <Card
                     key={feature.href}
-                    className="group hover:shadow-card transition-all duration-200"
+                    className="group hover:shadow-card transition-all duration-300 bg-card border-border hover:border-accent/30"
                   >
                     <CardContent className="p-6 space-y-4">
                       <div
@@ -179,9 +180,9 @@ export default function Index() {
                       >
                         <Icon className="w-6 h-6" />
                       </div>
-                      <h3 className="text-xl font-semibold">{feature.title}</h3>
+                      <h3 className="text-xl font-semibold text-foreground">{feature.title}</h3>
                       <p className="text-muted-foreground">{feature.description}</p>
-                      <Button variant="link" className="p-0 h-auto" asChild>
+                      <Button variant="link" className="p-0 h-auto text-accent hover:text-accent/80" asChild>
                         <Link to={feature.href}>
                           Acessar
                           <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
@@ -196,11 +197,11 @@ export default function Index() {
         </section>
 
         {/* Benefits Section */}
-        <section className="py-20">
+        <section className="py-20 bg-background">
           <div className="container">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div className="space-y-6">
-                <h2>Por que confiar na OK Car?</h2>
+                <h2 className="text-foreground">Por que confiar na OK Car?</h2>
                 <p className="text-lg text-muted-foreground">
                   Combinamos inteligência artificial com dados de mercado para
                   oferecer análises precisas e imparciais sobre qualquer veículo.
@@ -211,11 +212,11 @@ export default function Index() {
                     const Icon = benefit.icon;
                     return (
                       <div key={benefit.title} className="flex gap-4">
-                        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
+                        <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
                           <Icon className="w-5 h-5 text-accent" />
                         </div>
                         <div>
-                          <h4 className="font-semibold">{benefit.title}</h4>
+                          <h4 className="font-semibold text-foreground">{benefit.title}</h4>
                           <p className="text-sm text-muted-foreground">
                             {benefit.description}
                           </p>
@@ -227,8 +228,8 @@ export default function Index() {
               </div>
 
               <div className="relative">
-                <div className="grid grid-cols-2 gap-4">
-                  <Card className="shadow-soft">
+                <div className="grid grid-cols-2 gap-6">
+                  <Card className="shadow-card bg-card border-border">
                     <CardContent className="p-6 text-center">
                       <p className="text-4xl font-bold text-accent">50k+</p>
                       <p className="text-sm text-muted-foreground mt-1">
@@ -236,7 +237,7 @@ export default function Index() {
                       </p>
                     </CardContent>
                   </Card>
-                  <Card className="shadow-soft">
+                  <Card className="shadow-card bg-card border-border">
                     <CardContent className="p-6 text-center">
                       <p className="text-4xl font-bold text-accent">98%</p>
                       <p className="text-sm text-muted-foreground mt-1">
@@ -244,7 +245,7 @@ export default function Index() {
                       </p>
                     </CardContent>
                   </Card>
-                  <Card className="shadow-soft">
+                  <Card className="shadow-card bg-card border-border">
                     <CardContent className="p-6 text-center">
                       <p className="text-4xl font-bold text-accent">24/7</p>
                       <p className="text-sm text-muted-foreground mt-1">
@@ -252,7 +253,7 @@ export default function Index() {
                       </p>
                     </CardContent>
                   </Card>
-                  <Card className="shadow-soft">
+                  <Card className="shadow-card bg-card border-border">
                     <CardContent className="p-6 text-center">
                       <p className="text-4xl font-bold text-accent">5 seg</p>
                       <p className="text-sm text-muted-foreground mt-1">
@@ -276,7 +277,7 @@ export default function Index() {
                 realmente um bom negócio.
               </p>
               <div className="flex flex-wrap justify-center gap-4 pt-4">
-                <Button size="lg" variant="secondary" asChild>
+                <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground" asChild>
                   <Link to="/buscar">
                     Começar Análise
                     <ArrowRight className="w-4 h-4 ml-2" />
