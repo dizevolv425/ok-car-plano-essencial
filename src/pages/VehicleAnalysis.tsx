@@ -373,7 +373,7 @@ export default function VehicleAnalysis() {
   const alertCounts = countAlertsByLevel(riskInsights);
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30">
+    <div className="min-h-screen flex flex-col bg-background">
       <Header />
 
       <main className="flex-1 container py-8">
@@ -391,7 +391,7 @@ export default function VehicleAnalysis() {
         </nav>
 
         {/* Vehicle Header */}
-        <Card className="mb-6 overflow-hidden shadow-card">
+        <Card className="mb-6 overflow-hidden shadow-card bg-card border-border">
           <div className="md:flex">
             {/* Image */}
             <div className="md:w-1/3 aspect-video md:aspect-auto relative bg-muted">
@@ -463,8 +463,8 @@ export default function VehicleAnalysis() {
         </Card>
 
         {/* Score Section - Enhanced */}
-        <Card className="mb-6 shadow-card overflow-hidden">
-          <div className="bg-gradient-to-r from-primary/5 to-transparent">
+        <Card className="mb-6 shadow-card overflow-hidden bg-card border-border">
+          <div className="bg-gradient-to-r from-accent/10 to-transparent">
             <CardContent className="p-6">
               <div className="flex flex-col md:flex-row items-center gap-6">
                 <div className="flex-shrink-0">
@@ -472,7 +472,7 @@ export default function VehicleAnalysis() {
                 </div>
                 <div className="flex-1 text-center md:text-left">
                   <div className="flex items-center gap-3 justify-center md:justify-start mb-2">
-                    <h2 className="text-xl font-bold tracking-tight">Score de Confiança</h2>
+                    <h2 className="text-xl font-bold tracking-tight text-foreground">Score de Confiança</h2>
                     <StatusBadge variant={scoreInfo.variant}>
                       {scoreInfo.label}
                     </StatusBadge>
@@ -546,11 +546,11 @@ export default function VehicleAnalysis() {
             </div>
           </div>
         ) : error ? (
-          <Card className="p-8 text-center shadow-card">
+          <Card className="p-8 text-center shadow-card bg-card border-border">
             <AlertTriangle className="w-12 h-12 text-destructive mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Erro na Análise</h3>
+            <h3 className="text-lg font-semibold mb-2 text-foreground">Erro na Análise</h3>
             <p className="text-muted-foreground mb-4">{error}</p>
-            <Button onClick={handleRetry}>
+            <Button onClick={handleRetry} className="bg-accent hover:bg-accent/90 text-accent-foreground">
               <RefreshCw className="w-4 h-4 mr-2" />
               Tentar Novamente
             </Button>
@@ -559,7 +559,7 @@ export default function VehicleAnalysis() {
           <>
             {/* Tabs with Enhanced Analysis */}
             <Tabs defaultValue="risks" className="mb-6">
-              <TabsList className="grid w-full grid-cols-4 mb-6 h-12">
+              <TabsList className="grid w-full grid-cols-4 mb-6 h-12 bg-muted border border-border">
                 <TabsTrigger value="risks" className="gap-2 data-[state=active]:bg-destructive/10 data-[state=active]:text-destructive">
                   <AlertTriangle className="w-4 h-4" />
                   <span className="hidden sm:inline">Riscos</span>
@@ -580,7 +580,7 @@ export default function VehicleAnalysis() {
 
               {/* Risks Tab */}
               <TabsContent value="risks">
-                <Card className="overflow-hidden shadow-card">
+                <Card className="overflow-hidden shadow-card bg-card border-border">
                   <SectionHeader
                     icon={<AlertTriangle className="w-6 h-6" />}
                     title="Análise de Riscos"
@@ -611,7 +611,7 @@ export default function VehicleAnalysis() {
 
               {/* Problems Tab */}
               <TabsContent value="problems">
-                <Card className="overflow-hidden shadow-card">
+                <Card className="overflow-hidden shadow-card bg-card border-border">
                   <SectionHeader
                     icon={<Wrench className="w-6 h-6" />}
                     title="Problemas Comuns do Modelo"
@@ -636,7 +636,7 @@ export default function VehicleAnalysis() {
 
               {/* Costs Tab */}
               <TabsContent value="costs">
-                <Card className="overflow-hidden shadow-card">
+                <Card className="overflow-hidden shadow-card bg-card border-border">
                   <SectionHeader
                     icon={<DollarSign className="w-6 h-6" />}
                     title="Custo de Manutenção Estimado"
@@ -665,7 +665,7 @@ export default function VehicleAnalysis() {
 
               {/* Insurance Tab */}
               <TabsContent value="insurance">
-                <Card className="overflow-hidden shadow-card">
+                <Card className="overflow-hidden shadow-card bg-card border-border">
                   <SectionHeader
                     icon={<Shield className="w-6 h-6" />}
                     title="Estimativa de Seguro"
@@ -724,7 +724,7 @@ export default function VehicleAnalysis() {
             </Tabs>
 
             {/* Inspection Checklist */}
-            <Card className="mb-6 overflow-hidden shadow-card">
+            <Card className="mb-6 overflow-hidden shadow-card bg-card border-border">
               <SectionHeader
                 icon={<ClipboardCheck className="w-6 h-6" />}
                 title="Checklist de Inspeção"
@@ -733,7 +733,7 @@ export default function VehicleAnalysis() {
               <CardContent className="p-6">
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {analysis.inspectionChecklist.map((section) => (
-                    <div key={section.category} className="rounded-lg border bg-card p-4">
+                    <div key={section.category} className="rounded-lg border border-border bg-muted/30 p-4">
                       <h4 className="font-semibold mb-4 text-foreground flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-primary" />
                         {section.category}
@@ -775,19 +775,19 @@ export default function VehicleAnalysis() {
         ) : null}
 
         {/* Action Buttons */}
-        <Card className="shadow-card">
+        <Card className="shadow-card bg-card border-border">
           <CardContent className="p-4">
             <div className="flex flex-wrap gap-3 justify-center">
-              <Button variant="outline" onClick={() => navigate("/buscar")}>
+              <Button variant="outline" onClick={() => navigate("/buscar")} className="border-border hover:bg-muted">
                 <ChevronLeft className="w-4 h-4 mr-2" />
                 Voltar à Busca
               </Button>
-              <Button variant="outline" onClick={handleAddToCompare}>
+              <Button variant="outline" onClick={handleAddToCompare} className="border-border hover:bg-muted">
                 <Scale className="w-4 h-4 mr-2" />
                 Adicionar à Comparação
               </Button>
               {vehicle.sourceUrl && (
-                <Button asChild>
+                <Button asChild className="bg-accent hover:bg-accent/90 text-accent-foreground">
                   <a href={vehicle.sourceUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="w-4 h-4 mr-2" />
                     Ver Anúncio Original

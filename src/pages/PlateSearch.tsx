@@ -50,9 +50,7 @@ type PlateResult = {
 // Validate Brazilian plate format (old: ABC-1234, new: ABC1D23)
 const validatePlate = (plate: string): boolean => {
   const cleaned = plate.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-  // Old format: 3 letters + 4 numbers
   const oldFormat = /^[A-Z]{3}[0-9]{4}$/;
-  // New Mercosul format: 3 letters + 1 number + 1 letter + 2 numbers
   const newFormat = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
   return oldFormat.test(cleaned) || newFormat.test(cleaned);
 };
@@ -120,27 +118,26 @@ export default function PlateSearch() {
 
   const handlePlateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.toUpperCase();
-    // Only allow letters and numbers
     const cleaned = value.replace(/[^A-Za-z0-9-]/g, "");
     setPlate(cleaned);
     setError(null);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30">
+    <div className="min-h-screen flex flex-col bg-background">
       <Header />
 
-      <main className="flex-1 container py-8">
+      <main className="flex-1 container py-10">
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold">Consultar Placa</h1>
+            <h1 className="text-3xl font-bold text-foreground">Consultar Placa</h1>
             <p className="text-muted-foreground mt-2">
               Verifique o histórico completo do veículo antes de fechar negócio
             </p>
           </div>
 
           {/* Search Form */}
-          <Card className="mb-8">
+          <Card className="mb-8 bg-card border-border">
             <CardContent className="pt-6">
               <form onSubmit={handleSearch} className="space-y-4">
                 <div className="relative">
@@ -151,7 +148,7 @@ export default function PlateSearch() {
                     value={plate}
                     onChange={handlePlateChange}
                     placeholder="Digite a placa (ex: ABC-1234)"
-                    className="pl-10 text-center text-2xl font-mono tracking-wider h-14"
+                    className="pl-10 text-center text-2xl font-mono tracking-wider h-14 bg-input border-border text-foreground placeholder:text-muted-foreground focus:ring-accent"
                     maxLength={8}
                   />
                 </div>
@@ -163,7 +160,7 @@ export default function PlateSearch() {
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full"
+                  className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                   disabled={isLoading}
                 >
                   <Search className="w-4 h-4 mr-2" />
@@ -189,14 +186,14 @@ export default function PlateSearch() {
           {result && (
             <div className="space-y-6">
               {/* Vehicle Info Card */}
-              <Card>
+              <Card className="bg-card border-border">
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-sm text-muted-foreground font-mono">
                         {result.plate}
                       </p>
-                      <CardTitle className="text-2xl">
+                      <CardTitle className="text-2xl text-foreground">
                         {result.brand} {result.model}
                       </CardTitle>
                     </div>
@@ -209,28 +206,28 @@ export default function PlateSearch() {
                       <Calendar className="w-4 h-4 text-muted-foreground" />
                       <div>
                         <p className="text-xs text-muted-foreground">Ano</p>
-                        <p className="font-medium">{result.year}</p>
+                        <p className="font-medium text-foreground">{result.year}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Palette className="w-4 h-4 text-muted-foreground" />
                       <div>
                         <p className="text-xs text-muted-foreground">Cor</p>
-                        <p className="font-medium">{result.color}</p>
+                        <p className="font-medium text-foreground">{result.color}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Fuel className="w-4 h-4 text-muted-foreground" />
                       <div>
                         <p className="text-xs text-muted-foreground">Combustível</p>
-                        <p className="font-medium">{result.fuel}</p>
+                        <p className="font-medium text-foreground">{result.fuel}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <MapPin className="w-4 h-4 text-muted-foreground" />
                       <div>
                         <p className="text-xs text-muted-foreground">Local</p>
-                        <p className="font-medium">
+                        <p className="font-medium text-foreground">
                           {result.city}, {result.state}
                         </p>
                       </div>
@@ -240,11 +237,11 @@ export default function PlateSearch() {
               </Card>
 
               {/* Alerts and Highlights */}
-              <div className="grid md:grid-cols-2 gap-4">
-                <Card>
+              <div className="grid md:grid-cols-2 gap-6">
+                <Card className="bg-card border-border">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-success" />
+                    <CardTitle className="text-sm font-medium flex items-center gap-2 text-foreground">
+                      <CheckCircle className="w-4 h-4 text-accent" />
                       Pontos Positivos
                     </CardTitle>
                   </CardHeader>
@@ -263,9 +260,9 @@ export default function PlateSearch() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="bg-card border-border">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <CardTitle className="text-sm font-medium flex items-center gap-2 text-foreground">
                       <AlertTriangle className="w-4 h-4 text-warning" />
                       Pontos de Atenção
                     </CardTitle>
@@ -287,9 +284,9 @@ export default function PlateSearch() {
               </div>
 
               {/* History Accordion */}
-              <Card>
+              <Card className="bg-card border-border">
                 <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
+                  <CardTitle className="text-lg flex items-center gap-2 text-foreground">
                     <FileText className="w-5 h-5" />
                     Histórico Detalhado
                   </CardTitle>
@@ -297,8 +294,8 @@ export default function PlateSearch() {
                 <CardContent>
                   <Accordion type="single" collapsible className="w-full">
                     {result.history.map((item, idx) => (
-                      <AccordionItem key={idx} value={`item-${idx}`}>
-                        <AccordionTrigger>
+                      <AccordionItem key={idx} value={`item-${idx}`} className="border-border">
+                        <AccordionTrigger className="text-foreground hover:text-foreground">
                           <div className="flex items-center gap-2">
                             <StatusBadge variant={item.type} showIcon={false}>
                               {item.type === "success"
@@ -324,9 +321,9 @@ export default function PlateSearch() {
               </Card>
 
               {/* Recommendation */}
-              <Card className="border-accent">
+              <Card className="border-accent bg-card">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">💡 Recomendação</CardTitle>
+                  <CardTitle className="text-lg text-foreground">💡 Recomendação</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">{result.recommendation}</p>

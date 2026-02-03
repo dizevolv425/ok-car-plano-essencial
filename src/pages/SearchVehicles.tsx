@@ -122,7 +122,6 @@ export default function SearchVehicles() {
 
       if (data?.vehicles) {
         setResults(data.vehicles);
-        // Save to sessionStorage for persistence
         sessionStorage.setItem("searchResults", JSON.stringify(data.vehicles));
         sessionStorage.setItem("searchFilters", JSON.stringify({
           brand, model, yearMin, yearMax, state, priceMax
@@ -142,7 +141,6 @@ export default function SearchVehicles() {
         variant: "destructive",
       });
     } finally {
-      // Trigger completion animation
       setSearchComplete(true);
       setTimeout(() => {
         setIsLoading(false);
@@ -152,7 +150,6 @@ export default function SearchVehicles() {
   };
 
   const handleCompare = (vehicle: VehicleData) => {
-    // Store in localStorage for comparison page
     const stored = localStorage.getItem("compareVehicles");
     const vehicles: VehicleData[] = stored ? JSON.parse(stored) : [];
 
@@ -182,7 +179,6 @@ export default function SearchVehicles() {
   };
 
   const handleViewDetails = (vehicle: VehicleData) => {
-    // Save vehicle to sessionStorage for analysis page
     sessionStorage.setItem("analysisVehicle", JSON.stringify(vehicle));
     navigate(`/analise/${vehicle.id}`);
   };
@@ -196,18 +192,17 @@ export default function SearchVehicles() {
     setPriceMax("");
     setResults([]);
     setHasSearched(false);
-    // Clear sessionStorage
     sessionStorage.removeItem("searchResults");
     sessionStorage.removeItem("searchFilters");
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30">
+    <div className="min-h-screen flex flex-col bg-background">
       <Header />
 
-      <main className="flex-1 container py-8">
+      <main className="flex-1 container py-10">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">Buscar Veículos</h1>
+          <h1 className="text-3xl font-bold text-foreground">Buscar Veículos</h1>
           <p className="text-muted-foreground mt-2">
             Encontre anúncios em múltiplas plataformas com análise automática de
             confiabilidade
@@ -217,9 +212,9 @@ export default function SearchVehicles() {
         <div className="grid lg:grid-cols-4 gap-6">
           {/* Filters Sidebar */}
           <aside className="lg:col-span-1">
-            <Card className="sticky top-20">
+            <Card className="sticky top-20 bg-card border-border">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                <CardTitle className="text-lg flex items-center gap-2">
+                <CardTitle className="text-lg flex items-center gap-2 text-foreground">
                   <SlidersHorizontal className="w-4 h-4" />
                   Filtros
                 </CardTitle>
@@ -227,7 +222,7 @@ export default function SearchVehicles() {
                   variant="ghost"
                   size="sm"
                   onClick={clearFilters}
-                  className="h-8 text-muted-foreground"
+                  className="h-8 text-muted-foreground hover:text-foreground"
                 >
                   Limpar
                 </Button>
@@ -235,12 +230,12 @@ export default function SearchVehicles() {
               <CardContent>
                 <form onSubmit={handleSearch} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="brand">Marca</Label>
+                    <Label htmlFor="brand" className="text-foreground">Marca</Label>
                     <Select value={brand} onValueChange={setBrand}>
-                      <SelectTrigger id="brand">
+                      <SelectTrigger id="brand" className="bg-input border-border text-foreground">
                         <SelectValue placeholder="Selecione a marca" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-card border-border">
                         {popularBrands.map((b) => (
                           <SelectItem key={b} value={b}>
                             {b}
@@ -251,23 +246,24 @@ export default function SearchVehicles() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="model">Modelo</Label>
+                    <Label htmlFor="model" className="text-foreground">Modelo</Label>
                     <Input
                       id="model"
                       placeholder="Ex: Civic, Corolla..."
                       value={model}
                       onChange={(e) => setModel(e.target.value)}
+                      className="bg-input border-border text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-2">
-                      <Label htmlFor="yearMin">Ano mín.</Label>
+                      <Label htmlFor="yearMin" className="text-foreground">Ano mín.</Label>
                       <Select value={yearMin} onValueChange={setYearMin}>
-                        <SelectTrigger id="yearMin">
+                        <SelectTrigger id="yearMin" className="bg-input border-border text-foreground">
                           <SelectValue placeholder="De" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-card border-border">
                           {years.map((y) => (
                             <SelectItem key={y} value={y.toString()}>
                               {y}
@@ -277,12 +273,12 @@ export default function SearchVehicles() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="yearMax">Ano máx.</Label>
+                      <Label htmlFor="yearMax" className="text-foreground">Ano máx.</Label>
                       <Select value={yearMax} onValueChange={setYearMax}>
-                        <SelectTrigger id="yearMax">
+                        <SelectTrigger id="yearMax" className="bg-input border-border text-foreground">
                           <SelectValue placeholder="Até" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-card border-border">
                           {years.map((y) => (
                             <SelectItem key={y} value={y.toString()}>
                               {y}
@@ -294,12 +290,12 @@ export default function SearchVehicles() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="state">Estado</Label>
+                    <Label htmlFor="state" className="text-foreground">Estado</Label>
                     <Select value={state} onValueChange={setState}>
-                      <SelectTrigger id="state">
+                      <SelectTrigger id="state" className="bg-input border-border text-foreground">
                         <SelectValue placeholder="Todos os estados" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-card border-border">
                         {states.map((s) => (
                           <SelectItem key={s} value={s}>
                             {s}
@@ -310,17 +306,18 @@ export default function SearchVehicles() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="priceMax">Preço máximo</Label>
+                    <Label htmlFor="priceMax" className="text-foreground">Preço máximo</Label>
                     <Input
                       id="priceMax"
                       type="number"
                       placeholder="R$ 100.000"
                       value={priceMax}
                       onChange={(e) => setPriceMax(e.target.value)}
+                      className="bg-input border-border text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
 
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={isLoading}>
                     <Search className="w-4 h-4 mr-2" />
                     {isLoading ? "Buscando..." : "Buscar Veículos"}
                   </Button>
@@ -334,12 +331,12 @@ export default function SearchVehicles() {
             {isLoading ? (
               <SearchProgress isSearching={isLoading} isComplete={searchComplete} />
             ) : hasSearched && results.length === 0 ? (
-              <Card className="p-12 text-center">
+              <Card className="p-12 text-center bg-card border-border">
                 <div className="space-y-4">
                   <div className="w-16 h-16 rounded-full bg-muted mx-auto flex items-center justify-center">
                     <Search className="w-8 h-8 text-muted-foreground" />
                   </div>
-                  <h3 className="text-xl font-semibold">
+                  <h3 className="text-xl font-semibold text-foreground">
                     Nenhum resultado encontrado
                   </h3>
                   <p className="text-muted-foreground max-w-md mx-auto">
@@ -348,7 +345,7 @@ export default function SearchVehicles() {
                 </div>
               </Card>
             ) : results.length > 0 ? (
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <p className="text-muted-foreground">
                     <strong className="text-foreground">{results.length}</strong>{" "}
@@ -359,7 +356,7 @@ export default function SearchVehicles() {
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid md:grid-cols-2 gap-6">
                   {results.map((vehicle) => (
                     <VehicleCard
                       key={vehicle.id}
@@ -371,12 +368,12 @@ export default function SearchVehicles() {
                 </div>
               </div>
             ) : (
-              <Card className="p-12 text-center">
+              <Card className="p-12 text-center bg-card border-border">
                 <div className="space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-accent/10 mx-auto flex items-center justify-center">
+                  <div className="w-16 h-16 rounded-full bg-accent/20 mx-auto flex items-center justify-center">
                     <Search className="w-8 h-8 text-accent" />
                   </div>
-                  <h3 className="text-xl font-semibold">Comece sua busca</h3>
+                  <h3 className="text-xl font-semibold text-foreground">Comece sua busca</h3>
                   <p className="text-muted-foreground max-w-md mx-auto">
                     Use os filtros ao lado para encontrar o carro ideal. Nossa IA
                     vai analisar cada anúncio e identificar riscos.

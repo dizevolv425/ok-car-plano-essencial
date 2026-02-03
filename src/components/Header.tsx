@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu, Search, Car, ClipboardList, User } from "lucide-react";
 import { useState } from "react";
+import okcarLogo from "@/assets/okcar-logo.png";
 
 const navItems = [
   { href: "/buscar", label: "Buscar Veículos", icon: Search },
@@ -16,14 +17,16 @@ export function Header() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2">
-          <div className="flex items-center justify-center w-10 h-10 rounded-lg gradient-navy">
-            <span className="text-xl font-bold text-white">OK</span>
-          </div>
-          <span className="font-display font-bold text-xl hidden sm:block">
+        <Link to="/" className="flex items-center gap-3">
+          <img 
+            src={okcarLogo} 
+            alt="OK Car" 
+            className="h-10 w-auto object-contain"
+          />
+          <span className="font-display font-bold text-xl text-foreground hidden sm:block">
             OK Car
           </span>
         </Link>
@@ -53,24 +56,24 @@ export function Header() {
 
         {/* Right side actions */}
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="hidden sm:flex" asChild>
+          <Button variant="ghost" size="sm" className="hidden sm:flex text-muted-foreground hover:text-foreground" asChild>
             <Link to="/conta">
               <User className="w-4 h-4 mr-2" />
               Entrar
             </Link>
           </Button>
-          <Button size="sm" className="hidden sm:flex" asChild>
+          <Button size="sm" className="hidden sm:flex bg-accent hover:bg-accent/90 text-accent-foreground" asChild>
             <Link to="/buscar">Começar Análise</Link>
           </Button>
 
           {/* Mobile menu */}
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild className="md:hidden">
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" className="text-foreground">
                 <Menu className="w-5 h-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-72">
+            <SheetContent side="right" className="w-72 bg-card border-border">
               <div className="flex flex-col gap-4 mt-8">
                 {navItems.map((item) => {
                   const Icon = item.icon;
@@ -92,7 +95,7 @@ export function Header() {
                     </Link>
                   );
                 })}
-                <hr className="my-2" />
+                <hr className="border-border my-2" />
                 <Link
                   to="/conta"
                   onClick={() => setIsOpen(false)}

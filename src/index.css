@@ -2,43 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
-/* OK Car Design System - Automotive Consultancy Platform */
+/* OK Car Design System - Dark Theme (Default) */
 
 @layer base {
   :root {
-    /* OK Car Brand Colors (HSL) */
-    /* Navy Blue (#1A2B48) - Primary brand, trust, professionalism */
+    /* OK Car Brand Colors (HSL) - Dark Theme Default */
+    /* Navy Blue for brand identity */
     --navy: 216 47% 19%;
-    /* Emerald Green (#2ECC71) - Success, confidence, positive signals */
+    /* Emerald Green - Success, confidence, positive signals */
     --emerald: 145 63% 49%;
-    /* Alert Yellow (#F1C40F) - Warnings, attention needed */
+    /* Alert Yellow - Warnings, attention needed */
     --alert-yellow: 48 90% 50%;
     /* Deep Red - High risk, danger signals */
     --danger: 0 72% 51%;
     
-    /* Core semantic tokens */
-    --background: 210 20% 98%;
-    --foreground: 216 47% 19%;
+    /* =================================
+       DARK THEME (Default - OK Car)
+       ================================= */
+    
+    /* Deep black background - makes cars "pop" */
+    --background: 220 20% 4%;
+    --foreground: 0 0% 100%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 216 47% 19%;
+    /* Navy dark cards */
+    --card: 215 35% 11%;
+    --card-foreground: 210 20% 95%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 216 47% 19%;
+    /* Popover matches cards */
+    --popover: 215 35% 11%;
+    --popover-foreground: 210 20% 95%;
 
-    /* Primary = Navy */
-    --primary: 216 47% 19%;
-    --primary-foreground: 0 0% 100%;
+    /* Primary = Royal Blue for interactive elements */
+    --primary: 217 91% 60%;
+    --primary-foreground: 220 20% 4%;
 
-    /* Secondary = Light navy tint */
-    --secondary: 216 30% 94%;
-    --secondary-foreground: 216 47% 19%;
+    /* Secondary = Slate dark */
+    --secondary: 215 25% 18%;
+    --secondary-foreground: 210 20% 95%;
 
-    /* Muted = Soft gray with navy undertone */
-    --muted: 216 20% 95%;
-    --muted-foreground: 216 20% 45%;
+    /* Muted = Darker slate */
+    --muted: 215 25% 14%;
+    --muted-foreground: 215 20% 55%;
 
-    /* Accent = Emerald for CTAs */
+    /* Accent = Emerald Green for CTAs */
     --accent: 145 63% 49%;
     --accent-foreground: 0 0% 100%;
 
@@ -52,16 +58,72 @@
 
     /* Warning = Alert yellow */
     --warning: 48 90% 50%;
+    --warning-foreground: 220 20% 10%;
+
+    /* Border and inputs - subtle on dark */
+    --border: 215 25% 20%;
+    --input: 215 25% 16%;
+    --ring: 145 63% 49%;
+
+    --radius: 0.75rem;
+
+    /* Sidebar tokens - darker still */
+    --sidebar-background: 220 25% 6%;
+    --sidebar-foreground: 210 20% 95%;
+    --sidebar-primary: 145 63% 49%;
+    --sidebar-primary-foreground: 220 20% 4%;
+    --sidebar-accent: 215 30% 15%;
+    --sidebar-accent-foreground: 210 20% 95%;
+    --sidebar-border: 215 25% 15%;
+    --sidebar-ring: 145 63% 49%;
+
+    /* Glow effects for vehicle cards */
+    --glow-success: 145 63% 49%;
+    --glow-warning: 48 90% 50%;
+    --glow-danger: 0 72% 51%;
+    --glow-primary: 217 91% 60%;
+
+    /* Typography scale */
+    --font-display: "Inter", system-ui, sans-serif;
+    --font-body: "Inter", system-ui, sans-serif;
+  }
+
+  /* Light theme (optional - for accessibility toggle) */
+  .light {
+    --background: 210 20% 98%;
+    --foreground: 216 47% 19%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 216 47% 19%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 216 47% 19%;
+
+    --primary: 216 47% 19%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 216 30% 94%;
+    --secondary-foreground: 216 47% 19%;
+
+    --muted: 216 20% 95%;
+    --muted-foreground: 216 20% 45%;
+
+    --accent: 145 63% 49%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 145 63% 49%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 48 90% 50%;
     --warning-foreground: 216 47% 19%;
 
-    /* Border and inputs */
     --border: 216 20% 88%;
     --input: 216 20% 88%;
     --ring: 216 47% 19%;
 
-    --radius: 0.75rem;
-
-    /* Sidebar tokens */
     --sidebar-background: 216 47% 19%;
     --sidebar-foreground: 0 0% 100%;
     --sidebar-primary: 145 63% 49%;
@@ -69,55 +131,6 @@
     --sidebar-accent: 216 47% 25%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 216 47% 25%;
-    --sidebar-ring: 145 63% 49%;
-
-    /* Typography scale */
-    --font-display: "Inter", system-ui, sans-serif;
-    --font-body: "Inter", system-ui, sans-serif;
-  }
-
-  .dark {
-    --background: 216 47% 8%;
-    --foreground: 210 20% 95%;
-
-    --card: 216 47% 12%;
-    --card-foreground: 210 20% 95%;
-
-    --popover: 216 47% 12%;
-    --popover-foreground: 210 20% 95%;
-
-    --primary: 145 63% 49%;
-    --primary-foreground: 216 47% 8%;
-
-    --secondary: 216 47% 18%;
-    --secondary-foreground: 210 20% 95%;
-
-    --muted: 216 47% 18%;
-    --muted-foreground: 216 20% 65%;
-
-    --accent: 145 63% 49%;
-    --accent-foreground: 216 47% 8%;
-
-    --destructive: 0 62% 40%;
-    --destructive-foreground: 0 0% 100%;
-
-    --success: 145 63% 42%;
-    --success-foreground: 0 0% 100%;
-
-    --warning: 48 85% 45%;
-    --warning-foreground: 216 47% 8%;
-
-    --border: 216 47% 20%;
-    --input: 216 47% 20%;
-    --ring: 145 63% 49%;
-
-    --sidebar-background: 216 47% 6%;
-    --sidebar-foreground: 210 20% 95%;
-    --sidebar-primary: 145 63% 49%;
-    --sidebar-primary-foreground: 216 47% 8%;
-    --sidebar-accent: 216 47% 15%;
-    --sidebar-accent-foreground: 210 20% 95%;
-    --sidebar-border: 216 47% 15%;
     --sidebar-ring: 145 63% 49%;
   }
 }
@@ -134,23 +147,24 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    @apply font-semibold tracking-tight;
+    @apply font-semibold tracking-tight text-foreground;
   }
 
+  /* Reduced heading sizes for better proportions */
   h1 {
-    @apply text-4xl md:text-5xl lg:text-6xl leading-tight;
+    @apply text-3xl md:text-4xl lg:text-5xl leading-tight;
   }
 
   h2 {
-    @apply text-3xl md:text-4xl leading-tight;
+    @apply text-2xl md:text-3xl leading-tight;
   }
 
   h3 {
-    @apply text-2xl md:text-3xl;
+    @apply text-xl md:text-2xl;
   }
 
   h4 {
-    @apply text-xl md:text-2xl;
+    @apply text-lg md:text-xl;
   }
 
   p {
@@ -164,19 +178,62 @@
     text-wrap: balance;
   }
 
+  /* Navy gradient - adjusted for dark theme */
   .gradient-navy {
-    background: linear-gradient(135deg, hsl(var(--navy)) 0%, hsl(216 47% 28%) 100%);
+    background: linear-gradient(135deg, hsl(217 91% 60%) 0%, hsl(217 91% 45%) 100%);
   }
 
+  /* Emerald gradient */
   .gradient-emerald {
     background: linear-gradient(135deg, hsl(var(--emerald)) 0%, hsl(145 63% 40%) 100%);
   }
 
+  /* Dark gradient for hero sections */
+  .gradient-dark {
+    background: linear-gradient(180deg, hsl(220 20% 4%) 0%, hsl(215 35% 11%) 100%);
+  }
+
+  /* Subtle shadows for dark theme */
   .shadow-soft {
-    box-shadow: 0 4px 20px -4px hsl(var(--navy) / 0.1);
+    box-shadow: 0 4px 20px -4px hsl(0 0% 0% / 0.4);
   }
 
   .shadow-card {
-    box-shadow: 0 2px 12px -2px hsl(var(--navy) / 0.08);
+    box-shadow: 0 2px 12px -2px hsl(0 0% 0% / 0.3);
+  }
+
+  /* Glow effects for vehicle cards based on score */
+  .card-glow-success {
+    box-shadow: 0 0 20px hsl(var(--glow-success) / 0.25),
+                0 0 40px hsl(var(--glow-success) / 0.1);
+    border-color: hsl(var(--glow-success) / 0.4);
+  }
+
+  .card-glow-warning {
+    box-shadow: 0 0 20px hsl(var(--glow-warning) / 0.25),
+                0 0 40px hsl(var(--glow-warning) / 0.1);
+    border-color: hsl(var(--glow-warning) / 0.4);
+  }
+
+  .card-glow-danger {
+    box-shadow: 0 0 20px hsl(var(--glow-danger) / 0.25),
+                0 0 40px hsl(var(--glow-danger) / 0.1);
+    border-color: hsl(var(--glow-danger) / 0.4);
+  }
+
+  .card-glow-primary {
+    box-shadow: 0 0 20px hsl(var(--glow-primary) / 0.2),
+                0 0 40px hsl(var(--glow-primary) / 0.08);
+    border-color: hsl(var(--glow-primary) / 0.3);
+  }
+
+  /* Hover glow animation */
+  .card-glow-hover {
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+
+  .card-glow-hover:hover {
+    box-shadow: 0 0 30px hsl(var(--glow-primary) / 0.3),
+                0 0 60px hsl(var(--glow-primary) / 0.15);
   }
 }

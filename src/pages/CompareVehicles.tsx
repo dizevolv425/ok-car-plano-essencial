@@ -37,7 +37,7 @@ type ComparisonMetric = {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   getValue: (v: VehicleData) => string | number;
-  compare?: (values: (string | number)[]) => number; // Returns index of best value
+  compare?: (values: (string | number)[]) => number;
 };
 
 const metrics: ComparisonMetric[] = [
@@ -117,7 +117,6 @@ export default function CompareVehicles() {
 
   const getBestOverall = (): number | null => {
     if (vehicles.length < 2) return null;
-    // Calculate average rank for each vehicle
     const ranks = vehicles.map((_, vIndex) => {
       let totalRank = 0;
       let countedMetrics = 0;
@@ -137,37 +136,37 @@ export default function CompareVehicles() {
   const bestOverallIndex = getBestOverall();
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/30">
+    <div className="min-h-screen flex flex-col bg-background">
       <Header />
 
-      <main className="flex-1 container py-8">
+      <main className="flex-1 container py-10">
         <div className="mb-8 flex items-start justify-between">
           <div>
-            <h1 className="text-3xl font-bold">Comparar Veículos</h1>
+            <h1 className="text-3xl font-bold text-foreground">Comparar Veículos</h1>
             <p className="text-muted-foreground mt-2">
               Compare até 3 veículos lado a lado para tomar a melhor decisão
             </p>
           </div>
           {vehicles.length > 0 && (
-            <Button variant="outline" onClick={clearAll}>
+            <Button variant="outline" onClick={clearAll} className="border-border hover:bg-muted">
               Limpar Tudo
             </Button>
           )}
         </div>
 
         {vehicles.length === 0 ? (
-          <Card className="p-12 text-center">
+          <Card className="p-12 text-center bg-card border-border">
             <div className="space-y-4 max-w-md mx-auto">
-              <div className="w-16 h-16 rounded-full bg-accent/10 mx-auto flex items-center justify-center">
+              <div className="w-16 h-16 rounded-full bg-accent/20 mx-auto flex items-center justify-center">
                 <Plus className="w-8 h-8 text-accent" />
               </div>
-              <h3 className="text-xl font-semibold">
+              <h3 className="text-xl font-semibold text-foreground">
                 Nenhum veículo para comparar
               </h3>
               <p className="text-muted-foreground">
                 Busque veículos e clique em "Comparar" para adicioná-los aqui.
               </p>
-              <Button asChild>
+              <Button asChild className="bg-accent hover:bg-accent/90 text-accent-foreground">
                 <Link to="/buscar">Buscar Veículos</Link>
               </Button>
             </div>
@@ -175,25 +174,25 @@ export default function CompareVehicles() {
         ) : (
           <div className="space-y-6">
             {/* Vehicle Headers */}
-            <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(vehicles.length + 1, 4)}, 1fr)` }}>
+            <div className="grid gap-6" style={{ gridTemplateColumns: `repeat(${Math.min(vehicles.length + 1, 4)}, 1fr)` }}>
               <div /> {/* Empty cell for labels column */}
               {vehicles.map((vehicle, index) => (
                 <Card
                   key={vehicle.id}
                   className={cn(
-                    "relative overflow-hidden",
-                    bestOverallIndex === index && "ring-2 ring-success"
+                    "relative overflow-hidden bg-card border-border",
+                    bestOverallIndex === index && "ring-2 ring-accent card-glow-success"
                   )}
                 >
                   {bestOverallIndex === index && (
-                    <div className="absolute top-0 left-0 right-0 bg-success text-success-foreground text-center text-xs font-medium py-1">
+                    <div className="absolute top-0 left-0 right-0 bg-accent text-accent-foreground text-center text-xs font-medium py-1">
                       ✅ Melhor Custo-Benefício
                     </div>
                   )}
                   <CardHeader className={cn("pb-2", bestOverallIndex === index && "pt-8")}>
                     <div className="flex items-start justify-between">
                       <div>
-                        <CardTitle className="text-lg">
+                        <CardTitle className="text-lg text-foreground">
                           {vehicle.brand} {vehicle.model}
                         </CardTitle>
                         <p className="text-2xl font-bold text-accent">
@@ -203,7 +202,7 @@ export default function CompareVehicles() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8"
+                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
                         onClick={() => removeVehicle(vehicle.id)}
                       >
                         <X className="w-4 h-4" />
@@ -218,8 +217,8 @@ export default function CompareVehicles() {
                 </Card>
               ))}
               {vehicles.length < 3 && (
-                <Card className="border-dashed flex items-center justify-center min-h-[200px]">
-                  <Button variant="ghost" asChild className="flex-col h-auto py-8">
+                <Card className="border-dashed border-border flex items-center justify-center min-h-[200px] bg-card/50">
+                  <Button variant="ghost" asChild className="flex-col h-auto py-8 hover:bg-muted">
                     <Link to="/buscar">
                       <Plus className="w-8 h-8 mb-2 text-muted-foreground" />
                       <span className="text-muted-foreground">Adicionar Veículo</span>
@@ -230,16 +229,16 @@ export default function CompareVehicles() {
             </div>
 
             {/* Comparison Table */}
-            <Card>
+            <Card className="bg-card border-border">
               <CardContent className="p-0">
-                <div className="divide-y">
+                <div className="divide-y divide-border">
                   {metrics.map((metric) => {
                     const Icon = metric.icon;
                     const bestIdx = getBestIndex(metric);
                     return (
                       <div
                         key={metric.label}
-                        className="grid gap-4 p-4"
+                        className="grid gap-6 p-4"
                         style={{ gridTemplateColumns: `repeat(${Math.min(vehicles.length + 1, 4)}, 1fr)` }}
                       >
                         <div className="flex items-center gap-2 text-muted-foreground">
@@ -250,8 +249,8 @@ export default function CompareVehicles() {
                           <div
                             key={vehicle.id}
                             className={cn(
-                              "font-medium text-center py-2 px-3 rounded-lg",
-                              bestIdx === index && "bg-success/10 text-success"
+                              "font-medium text-center py-2 px-3 rounded-lg text-foreground",
+                              bestIdx === index && "bg-accent/20 text-accent"
                             )}
                           >
                             {metric.getValue(vehicle)}
@@ -266,11 +265,11 @@ export default function CompareVehicles() {
             </Card>
 
             {/* Alerts Section */}
-            <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${vehicles.length}, 1fr)` }}>
+            <div className="grid gap-6" style={{ gridTemplateColumns: `repeat(${vehicles.length}, 1fr)` }}>
               {vehicles.map((vehicle) => (
-                <Card key={vehicle.id}>
+                <Card key={vehicle.id} className="bg-card border-border">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <CardTitle className="text-sm font-medium flex items-center gap-2 text-foreground">
                       <AlertTriangle className="w-4 h-4 text-warning" />
                       Alertas e Destaques
                     </CardTitle>
