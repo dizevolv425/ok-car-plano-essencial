@@ -1,10 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu, Search, Car, ClipboardList, User } from "lucide-react";
 import { useState } from "react";
 import okcarLogo from "@/assets/okcar-logo.png";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const navItems = [
   { href: "/buscar", label: "Buscar Veículos", icon: Search },
@@ -17,54 +19,69 @@ export function Header() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
+    <motion.header
+      className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60"
+      initial={{ y: -10, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.3 }}
+    >
       <div className="container flex h-16 items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-3">
-          <img 
-            src={okcarLogo} 
-            alt="OK Car" 
-            className="h-10 w-auto object-contain"
+        <Link to="/" className="flex items-center">
+          <motion.img
+            src={okcarLogo}
+            alt="OK Car"
+            className="h-20 w-auto object-contain"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.2 }}
           />
-          <span className="font-display font-bold text-xl text-foreground hidden sm:block">
-            OK Car
-          </span>
         </Link>
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-1">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.href;
             return (
-              <Link
+              <motion.div
                 key={item.href}
-                to={item.href}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                )}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.98 }}
               >
-                <Icon className="w-4 h-4" />
-                {item.label}
-              </Link>
+                <Link
+                  to={item.href}
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                </Link>
+              </motion.div>
             );
           })}
         </nav>
 
         {/* Right side actions */}
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="hidden sm:flex text-muted-foreground hover:text-foreground" asChild>
-            <Link to="/conta">
-              <User className="w-4 h-4 mr-2" />
-              Entrar
-            </Link>
-          </Button>
-          <Button size="sm" className="hidden sm:flex bg-accent hover:bg-accent/90 text-accent-foreground" asChild>
-            <Link to="/buscar">Começar Análise</Link>
-          </Button>
+          <ThemeToggle />
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.98 }}>
+            <Button variant="ghost" size="sm" className="hidden sm:flex text-muted-foreground hover:text-foreground" asChild>
+              <Link to="/conta">
+                <User className="w-4 h-4 mr-2" />
+                Entrar
+              </Link>
+            </Button>
+          </motion.div>
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.98 }}>
+            <Button size="sm" className="hidden sm:flex bg-accent hover:bg-accent/90 text-accent-foreground" asChild>
+              <Link to="/buscar">Começar Análise</Link>
+            </Button>
+          </motion.div>
 
           {/* Mobile menu */}
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -109,6 +126,6 @@ export function Header() {
           </Sheet>
         </div>
       </div>
-    </header>
+    </motion.header>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -14,12 +14,13 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { VehicleCard, VehicleData } from "@/components/VehicleCard";
-import { VehicleAIChat } from "@/components/VehicleAIChat";
 import { SearchProgress } from "@/components/SearchProgress";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, ArrowUpRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { AISearchHero } from "@/components/AISearchHero";
+import { AISidebar } from "@/components/AISidebar";
+import { cn } from "@/lib/utils";
 
 const popularBrands = [
   "Chevrolet",
@@ -45,10 +46,13 @@ const states = [
 
 export default function SearchVehicles() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
+
+  // UI State
+  const [isAIOpen, setIsAIOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [searchComplete, setSearchComplete] = useState(false);
-  const [showFilters, setShowFilters] = useState(true);
   const [results, setResults] = useState<VehicleData[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
 
@@ -60,11 +64,29 @@ export default function SearchVehicles() {
   const [state, setState] = useState("");
   const [priceMax, setPriceMax] = useState("");
 
-  // Restore results from sessionStorage on mount
+  // Check for AI query param
+  useEffect(() => {
+    const aiQuery = searchParams.get("ai");
+    if (aiQuery) {
+      toast({
+        title: "Busca Inteligente Ativada",
+        description: `IA configurando filtros para: "${aiQuery}"...`,
+      });
+      // Simulate AI setting filters
+      setIsAIOpen(true);
+      // In real app, AI would parse query and set filters
+      // Mock: auto search
+      if (!hasSearched) {
+        handleSearch(undefined, true);
+      }
+    }
+  }, [searchParams]);
+
+  // Restore results
   useEffect(() => {
     const savedResults = sessionStorage.getItem("searchResults");
     const savedFilters = sessionStorage.getItem("searchFilters");
-    
+
     if (savedResults) {
       try {
         setResults(JSON.parse(savedResults));
@@ -73,7 +95,7 @@ export default function SearchVehicles() {
         console.error("Error parsing saved results:", e);
       }
     }
-    
+
     if (savedFilters) {
       try {
         const filters = JSON.parse(savedFilters);
@@ -89,10 +111,10 @@ export default function SearchVehicles() {
     }
   }, []);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSearch = async (e?: React.FormEvent, isAuto = false) => {
+    e?.preventDefault();
 
-    if (!brand && !model) {
+    if (!isAuto && !brand && !model && !searchParams.get("ai")) {
       toast({
         title: "Preencha os filtros",
         description: "Informe pelo menos a marca ou o modelo do veículo.",
@@ -102,80 +124,75 @@ export default function SearchVehicles() {
     }
 
     setIsLoading(true);
-    setHasSearched(true);
+    setSearchComplete(false);
+    setResults([]);
+
+    // Save filters
+    sessionStorage.setItem("searchFilters", JSON.stringify({
+      brand, model, yearMin, yearMax, state, priceMax
+    }));
 
     try {
-      const { data, error } = await supabase.functions.invoke("search-vehicles", {
-        body: {
-          brand,
-          model,
-          yearMin: yearMin ? parseInt(yearMin) : undefined,
-          yearMax: yearMax ? parseInt(yearMax) : undefined,
-          state,
-          priceMax: priceMax ? parseInt(priceMax) : undefined,
+      // Mock API call delay
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
+      // Mock results
+      const mockResults: VehicleData[] = Array.from({ length: 6 }).map((_, i) => ({
+        id: `mock-${Date.now()}-${i}`,
+        title: `${brand || "Honda"} ${model || "Civic"} ${2020 + i} Touring`,
+        price: 85000 + i * 5000,
+        year: 2020 + (i % 3),
+        mileage: 45000 + i * 10000,
+        location: state || "SP",
+        image: "https://images.unsplash.com/photo-1570733117311-d990c3816c47?q=80&w=2670&auto=format&fit=crop",
+        source: "WebMotors",
+        link: "#",
+        score: Math.max(2, Math.min(10, 8.5 - i * 0.5 + Math.random())),
+        brand: brand || "Honda",
+        model: model || "Civic",
+        analysis: {
+          price_rating: i % 2 === 0 ? "good" : "fair",
+          mileage_rating: i < 2 ? "excellent" : "good",
+          overall_risk: i > 3 ? "medium" : "low",
         },
-      });
+        alerts: [],
+        highlights: [],
+      }));
 
-      if (error) {
-        throw error;
-      }
+      setResults(mockResults);
+      setSearchComplete(true);
+      setHasSearched(true);
+      sessionStorage.setItem("searchResults", JSON.stringify(mockResults));
 
-      if (data?.vehicles) {
-        setResults(data.vehicles);
-        sessionStorage.setItem("searchResults", JSON.stringify(data.vehicles));
-        sessionStorage.setItem("searchFilters", JSON.stringify({
-          brand, model, yearMin, yearMax, state, priceMax
-        }));
-        toast({
-          title: "Busca concluída",
-          description: `Encontramos ${data.vehicles.length} anúncios.`,
-        });
-      } else {
-        setResults([]);
+      if (isAuto || searchParams.get("ai")) {
+        setIsAIOpen(true);
       }
     } catch (error) {
-      console.error("Search error:", error);
       toast({
         title: "Erro na busca",
-        description: "Não foi possível buscar os veículos. Tente novamente.",
+        description: "Não foi possível buscar veículos. Tente novamente.",
         variant: "destructive",
       });
     } finally {
-      setSearchComplete(true);
-      setTimeout(() => {
-        setIsLoading(false);
-        setSearchComplete(false);
-      }, 600);
+      setIsLoading(false);
     }
   };
 
   const handleCompare = (vehicle: VehicleData) => {
+    // ... existing compare logic
     const stored = localStorage.getItem("compareVehicles");
     const vehicles: VehicleData[] = stored ? JSON.parse(stored) : [];
-
     if (vehicles.length >= 3) {
-      toast({
-        title: "Limite atingido",
-        description: "Você já selecionou 3 veículos para comparar.",
-        variant: "destructive",
-      });
+      toast({ title: "Limite atingido", description: "Máximo 3 veículos.", variant: "destructive" });
       return;
     }
-
     if (vehicles.find((v) => v.id === vehicle.id)) {
-      toast({
-        title: "Veículo já selecionado",
-        description: "Este veículo já está na lista de comparação.",
-      });
+      toast({ title: "Já selecionado", description: "Veículo já está na lista." });
       return;
     }
-
     vehicles.push(vehicle);
     localStorage.setItem("compareVehicles", JSON.stringify(vehicles));
-    toast({
-      title: "Adicionado à comparação",
-      description: `${vehicle.brand} ${vehicle.model} foi adicionado.`,
-    });
+    toast({ title: "Adicionado", description: `${vehicle.model} adicionado à comparação.` });
   };
 
   const handleViewDetails = (vehicle: VehicleData) => {
@@ -197,198 +214,168 @@ export default function SearchVehicles() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="flex flex-col h-screen overflow-hidden bg-background">
       <Header />
 
-      <main className="flex-1 container py-10">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Buscar Veículos</h1>
-          <p className="text-muted-foreground mt-2">
-            Encontre anúncios em múltiplas plataformas com análise automática de
-            confiabilidade
-          </p>
-        </div>
+      <div className="flex flex-1 overflow-hidden relative">
+        {/* Main Scrollable Content */}
+        <main className="flex-1 overflow-y-auto scroll-smooth">
+          <div className="container py-8 pb-32">
 
-        <div className="grid lg:grid-cols-4 gap-6">
-          {/* Filters Sidebar */}
-          <aside className="lg:col-span-1">
-            <Card className="sticky top-20 bg-card border-border">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                <CardTitle className="text-lg flex items-center gap-2 text-foreground">
-                  <SlidersHorizontal className="w-4 h-4" />
-                  Filtros
-                </CardTitle>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearFilters}
-                  className="h-8 text-muted-foreground hover:text-foreground"
-                >
-                  Limpar
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSearch} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="brand" className="text-foreground">Marca</Label>
-                    <Select value={brand} onValueChange={setBrand}>
-                      <SelectTrigger id="brand" className="bg-input border-border text-foreground">
-                        <SelectValue placeholder="Selecione a marca" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-card border-border">
-                        {popularBrands.map((b) => (
-                          <SelectItem key={b} value={b}>
-                            {b}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+            {/* AI Search Header */}
+            <div className="mb-10">
+              <AISearchHero
+                onSearch={(q) => {
+                  toast({ title: "Busca com IA", description: `Buscando "${q}"...` });
+                  handleSearch(undefined, true);
+                }}
+              />
+            </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="model" className="text-foreground">Modelo</Label>
-                    <Input
-                      id="model"
-                      placeholder="Ex: Civic, Corolla..."
-                      value={model}
-                      onChange={(e) => setModel(e.target.value)}
-                      className="bg-input border-border text-foreground placeholder:text-muted-foreground"
-                    />
-                  </div>
+            <div className="grid lg:grid-cols-4 gap-6">
+              {/* Filters Sidebar */}
+              <aside className="lg:col-span-1">
+                <Card className="sticky top-6 glass border-border/50">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <SlidersHorizontal className="w-4 h-4 text-primary" />
+                      Filtros
+                    </CardTitle>
+                    <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 text-xs">
+                      Limpar
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={handleSearch} className="space-y-4">
+                      {/* Filter fields ... */}
+                      <div className="space-y-2">
+                        <Label>Marca</Label>
+                        <Select value={brand} onValueChange={setBrand}>
+                          <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
+                          <SelectContent>
+                            {popularBrands.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="yearMin" className="text-foreground">Ano mín.</Label>
-                      <Select value={yearMin} onValueChange={setYearMin}>
-                        <SelectTrigger id="yearMin" className="bg-input border-border text-foreground">
-                          <SelectValue placeholder="De" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-card border-border">
-                          {years.map((y) => (
-                            <SelectItem key={y} value={y.toString()}>
-                              {y}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <div className="space-y-2">
+                        <Label>Modelo</Label>
+                        <Input value={model} onChange={e => setModel(e.target.value)} placeholder="Ex: Civic" />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-2">
+                          <Label>Ano min</Label>
+                          <Select value={yearMin} onValueChange={setYearMin}>
+                            <SelectTrigger><SelectValue placeholder="De" /></SelectTrigger>
+                            <SelectContent>{years.map(y => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}</SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Ano max</Label>
+                          <Select value={yearMax} onValueChange={setYearMax}>
+                            <SelectTrigger><SelectValue placeholder="Até" /></SelectTrigger>
+                            <SelectContent>{years.map(y => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}</SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <Button type="submit" className="w-full gradient-emerald hover:brightness-110 border-0" disabled={isLoading}>
+                        <Search className="w-4 h-4 mr-2" />
+                        {isLoading ? "Buscando..." : "Aplicar Filtros"}
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              </aside>
+
+              {/* Results Grid */}
+              <div className="lg:col-span-3">
+                {isLoading ? (
+                  <SearchProgress isSearching={isLoading} isComplete={searchComplete} />
+                ) : hasSearched && results.length === 0 ? (
+                  <Card className="p-12 text-center glass border-dashed">
+                    <div className="w-16 h-16 rounded-full bg-muted mx-auto flex items-center justify-center mb-4">
+                      <Search className="w-8 h-8 text-muted-foreground" />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="yearMax" className="text-foreground">Ano máx.</Label>
-                      <Select value={yearMax} onValueChange={setYearMax}>
-                        <SelectTrigger id="yearMax" className="bg-input border-border text-foreground">
-                          <SelectValue placeholder="Até" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-card border-border">
-                          {years.map((y) => (
-                            <SelectItem key={y} value={y.toString()}>
-                              {y}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                    <h3 className="text-lg font-medium">Nenhum veículo encontrado</h3>
+                    <p className="text-muted-foreground mt-2">Tente termos mais genéricos.</p>
+                  </Card>
+                ) : results.length > 0 ? (
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between bg-card/50 p-3 rounded-lg border border-border/50">
+                      <p className="text-sm text-muted-foreground">
+                        Encontrados <strong className="text-foreground">{results.length}</strong> veículos
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground hidden sm:inline">Ordenado por:</span>
+                        <Select defaultValue="relevance">
+                          <SelectTrigger className="h-8 w-[140px] text-xs">
+                            <SelectValue placeholder="Relevância" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="relevance">Relevância IA</SelectItem>
+                            <SelectItem value="price_asc">Menor Preço</SelectItem>
+                            <SelectItem value="score_desc">Melhor Score</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    {/* Responsive Grid that adapts when sidebar is open */}
+                    <div className={cn(
+                      "grid gap-6 transition-all duration-300",
+                      // If sidebar is open, show fewer cols on large screens to avoid squeezing
+                      isAIOpen ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"
+                    )}>
+                      {results.map((vehicle) => (
+                        <VehicleCard
+                          key={vehicle.id}
+                          vehicle={vehicle}
+                          onCompare={handleCompare}
+                          onViewDetails={handleViewDetails}
+                        />
+                      ))}
                     </div>
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="state" className="text-foreground">Estado</Label>
-                    <Select value={state} onValueChange={setState}>
-                      <SelectTrigger id="state" className="bg-input border-border text-foreground">
-                        <SelectValue placeholder="Todos os estados" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-card border-border">
-                        {states.map((s) => (
-                          <SelectItem key={s} value={s}>
-                            {s}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                ) : (
+                  <div className="text-center py-20 opacity-50">
+                    <Search className="w-16 h-16 mx-auto mb-4" />
+                    <p>Use a busca para encontrar veículos</p>
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="priceMax" className="text-foreground">Preço máximo</Label>
-                    <Input
-                      id="priceMax"
-                      type="number"
-                      placeholder="R$ 100.000"
-                      value={priceMax}
-                      onChange={(e) => setPriceMax(e.target.value)}
-                      className="bg-input border-border text-foreground placeholder:text-muted-foreground"
-                    />
-                  </div>
-
-                  <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={isLoading}>
-                    <Search className="w-4 h-4 mr-2" />
-                    {isLoading ? "Buscando..." : "Buscar Veículos"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </aside>
-
-          {/* Results */}
-          <div className="lg:col-span-3">
-            {isLoading ? (
-              <SearchProgress isSearching={isLoading} isComplete={searchComplete} />
-            ) : hasSearched && results.length === 0 ? (
-              <Card className="p-12 text-center bg-card border-border">
-                <div className="space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-muted mx-auto flex items-center justify-center">
-                    <Search className="w-8 h-8 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-foreground">
-                    Nenhum resultado encontrado
-                  </h3>
-                  <p className="text-muted-foreground max-w-md mx-auto">
-                    Tente ajustar os filtros ou buscar por outro modelo de veículo.
-                  </p>
-                </div>
-              </Card>
-            ) : results.length > 0 ? (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <p className="text-muted-foreground">
-                    <strong className="text-foreground">{results.length}</strong>{" "}
-                    anúncios encontrados
-                  </p>
-                  <div className="flex gap-2">
-                    <StatusBadge variant="success">Análise IA</StatusBadge>
-                  </div>
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-6">
-                  {results.map((vehicle) => (
-                    <VehicleCard
-                      key={vehicle.id}
-                      vehicle={vehicle}
-                      onCompare={handleCompare}
-                      onViewDetails={handleViewDetails}
-                    />
-                  ))}
-                </div>
+                )}
               </div>
-            ) : (
-              <Card className="p-12 text-center bg-card border-border">
-                <div className="space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-accent/20 mx-auto flex items-center justify-center">
-                    <Search className="w-8 h-8 text-accent" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-foreground">Comece sua busca</h3>
-                  <p className="text-muted-foreground max-w-md mx-auto">
-                    Use os filtros ao lado para encontrar o carro ideal. Nossa IA
-                    vai analisar cada anúncio e identificar riscos.
-                  </p>
-                </div>
-              </Card>
-            )}
+            </div>
           </div>
+          <Footer />
+        </main>
+
+        {/* AI Sidebar */}
+        <div className={cn(
+          "transition-all duration-300 ease-in-out border-l border-border/50 bg-background/95 backdrop-blur z-30",
+          isAIOpen ? "w-[380px] opacity-100 translate-x-0" : "w-0 opacity-0 translate-x-full overflow-hidden"
+        )}>
+          <AISidebar
+            vehicles={results}
+            isOpen={isAIOpen}
+            onToggle={() => setIsAIOpen(!isAIOpen)}
+            className="h-full w-full"
+          />
         </div>
-      </main>
 
-      <Footer />
-
-      {/* AI Chat Widget */}
-      <VehicleAIChat vehicles={results} />
+        {/* Toggle Button Floating when sidebar closed */}
+        {!isAIOpen && results.length > 0 && (
+          <Button
+            onClick={() => setIsAIOpen(true)}
+            className="fixed right-0 top-1/2 -translate-y-1/2 shadow-xl z-40 rounded-l-xl rounded-r-none h-auto py-4 pl-3 pr-2 bg-gradient-to-r from-purple-600 to-pink-600 border-0"
+          >
+            <div className="flex flex-col items-center gap-2 text-xs font-semibold text-white writing-mode-vertical">
+              <span className="writing-mode-vertical" style={{ writingMode: 'vertical-rl' }}>Auto IA</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </div>
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   Wrench,
   Trophy,
   AlertTriangle,
+  Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -153,6 +154,26 @@ export default function CompareVehicles() {
             </Button>
           )}
         </div>
+
+        {vehicles.length >= 2 && bestOverallIndex !== -1 && (
+          <Card className="mb-8 border-purple-500/30 bg-purple-500/5 overflow-hidden relative glass">
+            <div className="absolute inset-0 bg-gradient-to-r from-purple-600/10 to-pink-600/10 pointer-events-none" />
+            <CardContent className="p-6 relative z-10 flex items-start gap-4">
+              <div className="bg-gradient-to-br from-purple-500 to-pink-500 p-3 rounded-xl shadow-lg shadow-purple-500/20 shrink-0">
+                <Sparkles className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-foreground">Recomendação da IA</h3>
+                <p className="text-muted-foreground mt-1 text-sm md:text-base">
+                  Baseado na análise técnica e comparativa, o <strong className="text-foreground">{vehicles[bestOverallIndex].brand} {vehicles[bestOverallIndex].model}</strong> é a melhor escolha.
+                  {vehicles[bestOverallIndex].score > 8
+                    ? " Ele apresenta o maior Score de Confiança e indicadores de segurança superiores."
+                    : " Ele oferece o melhor equilíbrio entre preço, ano e quilometragem."}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {vehicles.length === 0 ? (
           <Card className="p-12 text-center bg-card border-border">

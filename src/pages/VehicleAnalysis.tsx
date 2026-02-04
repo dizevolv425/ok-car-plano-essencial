@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { VehicleData } from "@/components/VehicleCard";
-import { VehicleAIChat } from "@/components/VehicleAIChat";
+import { AISidebar } from "@/components/AISidebar";
 import { RiskGauge } from "@/components/RiskGauge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -12,13 +12,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeader, InsightCard, CostSummary, FactorList } from "@/components/analysis";
-import { 
-  ChevronLeft, 
-  ExternalLink, 
-  MapPin, 
-  Calendar, 
-  Gauge, 
-  Car, 
+import {
+  ChevronLeft,
+  ExternalLink,
+  MapPin,
+  Calendar,
+  Gauge,
+  Car,
   ImageOff,
   AlertTriangle,
   Wrench,
@@ -27,7 +27,8 @@ import {
   ClipboardCheck,
   RefreshCw,
   Scale,
-  Lightbulb
+  Lightbulb,
+  Sparkles
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -89,7 +90,7 @@ const getBrandGradient = (brand: string) => {
     nissan: "from-red-500/20 to-gray-500/30",
     renault: "from-yellow-400/20 to-yellow-500/30",
   };
-  
+
   for (const [key, gradient] of Object.entries(brandColors)) {
     if (brandLower.includes(key)) {
       return gradient;
@@ -102,21 +103,21 @@ const getBrandGradient = (brand: string) => {
 function parseMarkdownToInsights(markdown: string): ParsedInsight[] {
   const insights: ParsedInsight[] = [];
   const lines = markdown.split('\n').filter(l => l.trim());
-  
+
   let currentInsight: Partial<ParsedInsight> | null = null;
-  
+
   for (const line of lines) {
     const trimmed = line.trim();
-    
+
     // Detect headers or bold text as titles
     if (trimmed.startsWith('###') || trimmed.startsWith('**')) {
       if (currentInsight?.title) {
         insights.push(currentInsight as ParsedInsight);
       }
-      
+
       const title = trimmed.replace(/^#+\s*/, '').replace(/\*\*/g, '').trim();
       let level: ParsedInsight["level"] = "info";
-      
+
       // Determine level by keywords
       const lowerTitle = title.toLowerCase();
       if (lowerTitle.includes('alerta') || lowerTitle.includes('crítico') || lowerTitle.includes('risco alto') || lowerTitle.includes('perigo')) {
@@ -126,23 +127,23 @@ function parseMarkdownToInsights(markdown: string): ParsedInsight[] {
       } else if (lowerTitle.includes('positivo') || lowerTitle.includes('favorável') || lowerTitle.includes('bom') || lowerTitle.includes('ok')) {
         level = "success";
       }
-      
+
       currentInsight = { level, title, description: "" };
     } else if (currentInsight) {
       // Add to description
       const cleanLine = trimmed.replace(/^[-*]\s*/, '').replace(/\*\*/g, '');
       if (cleanLine) {
-        currentInsight.description = currentInsight.description 
+        currentInsight.description = currentInsight.description
           ? `${currentInsight.description} ${cleanLine}`
           : cleanLine;
       }
     }
   }
-  
+
   if (currentInsight?.title) {
     insights.push(currentInsight as ParsedInsight);
   }
-  
+
   // Fallback: if no insights parsed, create a single info card
   if (insights.length === 0 && markdown.trim()) {
     insights.push({
@@ -151,23 +152,23 @@ function parseMarkdownToInsights(markdown: string): ParsedInsight[] {
       description: markdown.replace(/[#*]/g, '').trim().substring(0, 300),
     });
   }
-  
+
   return insights;
 }
 
 // Parse cost data from markdown
-function parseCostData(markdown: string): { 
-  totalRange: string; 
+function parseCostData(markdown: string): {
+  totalRange: string;
   comparisonLabel: "Baixo" | "Médio" | "Alto";
   items: ParsedCostItem[];
   segmentComparison?: { thisModel: string; segmentAverage: string };
 } {
   const lower = markdown.toLowerCase();
-  
+
   // Extract total range
   const rangeMatch = markdown.match(/R\$\s*[\d.,]+\s*(?:a|até|-)\s*R?\$?\s*[\d.,]+/i);
   const totalRange = rangeMatch ? rangeMatch[0] : "R$ 4.000 - 6.000";
-  
+
   // Determine comparison level
   let comparisonLabel: "Baixo" | "Médio" | "Alto" = "Médio";
   if (lower.includes('baixo') || lower.includes('econômico') || lower.includes('barato')) {
@@ -175,14 +176,14 @@ function parseCostData(markdown: string): {
   } else if (lower.includes('alto') || lower.includes('caro') || lower.includes('elevado')) {
     comparisonLabel = "Alto";
   }
-  
+
   // Extract items
   const items: ParsedCostItem[] = [
     { label: "Revisão programada", value: "R$ 600 - 900/ano", badge: "Obrigatório", badgeVariant: "required" },
     { label: "Peças de desgaste", value: "R$ 800 - 1.200/ano", badge: "Estimado", badgeVariant: "estimated" },
     { label: "Imprevistos", value: "R$ 1.000 - 1.500/ano", badge: "Reserva", badgeVariant: "reserve" },
   ];
-  
+
   return {
     totalRange,
     comparisonLabel,
@@ -202,11 +203,11 @@ function parseInsuranceData(markdown: string): {
   tips: string[];
 } {
   const lower = markdown.toLowerCase();
-  
+
   // Extract price range
   const rangeMatch = markdown.match(/R\$\s*[\d.,]+\s*(?:a|até|-)\s*R?\$?\s*[\d.,]+/i);
   const priceRange = rangeMatch ? rangeMatch[0] : "R$ 2.500 - 4.000";
-  
+
   // Determine level
   let level: "Baixo" | "Médio" | "Alto" = "Médio";
   if (lower.includes('baixo') || lower.includes('econômico')) {
@@ -214,21 +215,21 @@ function parseInsuranceData(markdown: string): {
   } else if (lower.includes('alto') || lower.includes('caro')) {
     level = "Alto";
   }
-  
+
   // Default factors
   const factors: ParsedFactor[] = [
     { label: "Ano do veículo", impact: "positive", description: "Modelo recente reduz o prêmio" },
     { label: "Índice de roubo", impact: "negative", description: "Modelo com alta procura no mercado" },
     { label: "Região", impact: "neutral", description: "Depende da localização do proprietário" },
   ];
-  
+
   // Extract tips
   const tips = [
     "Rastreador pode reduzir até 15% do valor",
     "Franquia maior diminui parcelas mensais",
     "Compare pelo menos 3 seguradoras",
   ];
-  
+
   return { priceRange, level, factors, tips };
 }
 
@@ -242,10 +243,10 @@ function countAlertsByLevel(insights: ParsedInsight[]): { critical: number; warn
 }
 
 export default function VehicleAnalysis() {
-  const { vehicleId } = useParams();
   const navigate = useNavigate();
+  const { vehicleId } = useParams();
   const { toast } = useToast();
-
+  const [isAIOpen, setIsAIOpen] = useState(false);
   const [vehicle, setVehicle] = useState<VehicleData | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -267,7 +268,7 @@ export default function VehicleAnalysis() {
         console.error("Error parsing stored vehicle:", e);
       }
     }
-    
+
     // Vehicle not found - redirect to search
     toast({
       title: "Veículo não encontrado",
@@ -323,7 +324,7 @@ export default function VehicleAnalysis() {
 
   const handleAddToCompare = () => {
     if (!vehicle) return;
-    
+
     const stored = localStorage.getItem("compareVehicles");
     const vehicles: VehicleData[] = stored ? JSON.parse(stored) : [];
 
@@ -403,7 +404,7 @@ export default function VehicleAnalysis() {
                   onError={() => setImageError(true)}
                 />
               ) : (
-                <div 
+                <div
                   className={`w-full h-full min-h-[200px] flex flex-col items-center justify-center gap-2 bg-gradient-to-br ${getBrandGradient(vehicle.brand)}`}
                 >
                   <div className="bg-background/60 backdrop-blur-sm rounded-full p-4">
@@ -415,7 +416,7 @@ export default function VehicleAnalysis() {
                   </div>
                 </div>
               )}
-              
+
               {/* Platform badge */}
               {vehicle.sourcePlatform && (
                 <div className="absolute top-3 left-3">
@@ -450,14 +451,24 @@ export default function VehicleAnalysis() {
                 </div>
               </div>
 
-              {vehicle.sourceUrl && (
-                <Button variant="outline" size="sm" asChild>
-                  <a href={vehicle.sourceUrl} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="w-4 h-4 mr-2" />
-                    Ver Anúncio Original
-                  </a>
+              <div className="flex gap-2 flex-wrap mt-4">
+                {vehicle.sourceUrl && (
+                  <Button variant="outline" size="sm" asChild className="border-border hover:bg-muted">
+                    <a href={vehicle.sourceUrl} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="w-4 h-4 mr-2" />
+                      Ver Anúncio Original
+                    </a>
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  onClick={() => setIsAIOpen(true)}
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 border-0 text-white shadow-lg shadow-purple-500/20"
+                >
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Consultor IA
                 </Button>
-              )}
+              </div>
             </div>
           </div>
         </Card>
@@ -477,7 +488,7 @@ export default function VehicleAnalysis() {
                       {scoreInfo.label}
                     </StatusBadge>
                   </div>
-                  
+
                   {/* Alert summary badges */}
                   {analysis && (
                     <div className="flex flex-wrap gap-2 justify-center md:justify-start mb-4">
@@ -498,7 +509,7 @@ export default function VehicleAnalysis() {
                       )}
                     </div>
                   )}
-                  
+
                   <div className="flex flex-wrap gap-2 justify-center md:justify-start">
                     {vehicle.alerts.map((alert, idx) => (
                       <StatusBadge key={`alert-${idx}`} variant="warning">
@@ -586,11 +597,11 @@ export default function VehicleAnalysis() {
                     title="Análise de Riscos"
                     subtitle="Avaliação detalhada de sinais de alerta e confiabilidade do anúncio"
                     badge={
-                      alertCounts.critical > 0 
+                      alertCounts.critical > 0
                         ? { label: `${alertCounts.critical} alerta${alertCounts.critical > 1 ? 's' : ''}`, variant: "danger" }
                         : alertCounts.warning > 0
-                        ? { label: `${alertCounts.warning} atenção`, variant: "warning" }
-                        : { label: "Sem alertas", variant: "success" }
+                          ? { label: `${alertCounts.warning} atenção`, variant: "warning" }
+                          : { label: "Sem alertas", variant: "success" }
                     }
                   />
                   <CardContent className="p-6">
@@ -642,11 +653,11 @@ export default function VehicleAnalysis() {
                     title="Custo de Manutenção Estimado"
                     subtitle="Projeção anual baseada no modelo, ano e quilometragem"
                     badge={
-                      costData 
-                        ? { 
-                            label: costData.comparisonLabel, 
-                            variant: costData.comparisonLabel === "Baixo" ? "success" : costData.comparisonLabel === "Alto" ? "danger" : "warning" 
-                          }
+                      costData
+                        ? {
+                          label: costData.comparisonLabel,
+                          variant: costData.comparisonLabel === "Baixo" ? "success" : costData.comparisonLabel === "Alto" ? "danger" : "warning"
+                        }
                         : undefined
                     }
                   />
@@ -671,11 +682,11 @@ export default function VehicleAnalysis() {
                     title="Estimativa de Seguro"
                     subtitle="Valores aproximados para perfil padrão (motorista 30+ anos)"
                     badge={
-                      insuranceData 
-                        ? { 
-                            label: insuranceData.level, 
-                            variant: insuranceData.level === "Baixo" ? "success" : insuranceData.level === "Alto" ? "danger" : "warning" 
-                          }
+                      insuranceData
+                        ? {
+                          label: insuranceData.level,
+                          variant: insuranceData.level === "Baixo" ? "success" : insuranceData.level === "Alto" ? "danger" : "warning"
+                        }
                         : undefined
                     }
                   />
@@ -754,11 +765,10 @@ export default function VehicleAnalysis() {
                               />
                               <label
                                 htmlFor={itemKey}
-                                className={`text-sm cursor-pointer leading-relaxed transition-colors ${
-                                  checkedItems[itemKey]
+                                className={`text-sm cursor-pointer leading-relaxed transition-colors ${checkedItems[itemKey]
                                     ? "text-muted-foreground line-through"
                                     : "text-foreground"
-                                }`}
+                                  }`}
                               >
                                 {item}
                               </label>
@@ -802,7 +812,12 @@ export default function VehicleAnalysis() {
       <Footer />
 
       {/* AI Chat Widget - contextualized to this vehicle */}
-      <VehicleAIChat vehicles={vehicle ? [vehicle] : []} />
+      <AISidebar
+        vehicles={vehicle ? [vehicle] : []}
+        isOpen={isAIOpen}
+        onToggle={() => setIsAIOpen(!isAIOpen)}
+        className="fixed right-0 top-0 h-full z-50 shadow-2xl border-l border-white/10"
+      />
     </div>
   );
 }

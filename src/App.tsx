@@ -9,8 +9,15 @@ import CompareVehicles from "./pages/CompareVehicles";
 import PlateSearch from "./pages/PlateSearch";
 import VehicleAnalysis from "./pages/VehicleAnalysis";
 import NotFound from "./pages/NotFound";
+import { AICommandBar, useCommandBar } from "@/components/AICommandBar";
 
 const queryClient = new QueryClient();
+
+// Wrapper to use hook inside Router context
+const GlobalAICommandBar = () => {
+  const { isOpen, close } = useCommandBar();
+  return <AICommandBar isOpen={isOpen} onClose={close} />;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -18,6 +25,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <GlobalAICommandBar />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/buscar" element={<SearchVehicles />} />
